@@ -2,7 +2,7 @@ import { analyzeC2pa } from "../c2pa";
 import { ParseError, ascii, latin1, startsWith, u16be, u32be, u64be, utf8 } from "../bytes";
 import { analyzeExif, blankExifRanges, emptyTiff, targetedExifRanges } from "../exif";
 import { Sha256 } from "../hash";
-import type { CleanMode, Finding } from "../types";
+import type { Block, CleanMode, Finding } from "../types";
 import { EMPTY_XMP, analyzeXmp, cleanXmpTargeted, padXmpTo } from "../xmp";
 import type { CleanOptions, FormatHandler } from "./handler";
 
@@ -200,7 +200,21 @@ function audit(bytes: Uint8Array) {
         findings.push({ kind: "xmp", severity: "info", generative: false, location, title: "Paquet XMP", detail: `${xml.length} caractères`, removedBy: ["all"] });
     }
   }
-  return { findings, imageDigest: digest(bytes, parsed), warnings: [] };
+  const layout: Block[] = parsed.boxes.map((b) => {
+    if (b.uuid === C2PA_UUID) return { label: "C2PA", size: b.end - b.start, role: "metadata", location: "boîte uuid C2PA" };
+    if (b.uuid === XMP_UUID) return { label: "XMP", size: b.end - b.start, role: "metadata", location: "boîte uuid XMP" };
+    if (b.type === "mdat") return { label: "Données image", size: b.end - b.start, role: "image" };
+    return { label: b.type, size: b.end - b.start, role: "structure" };
+  });
+  for (const item of parsed.items) {
+    layout.push({
+      label: item.kind === "exif" ? "EXIF" : "XMP",
+      size: item.extents.reduce((s, e) => s + e.length, 0),
+      role: "metadata",
+      location: `élément ${item.kind === "exif" ? "Exif" : "XMP"} #${item.id}`,
+    });
+  }
+  return { findings, imageDigest: digest(bytes, parsed), warnings: [], layout };
 }
 
 /** HEIF item locations are absolute file offsets. The cleaner keeps every byte position and only overwrites metadata. */

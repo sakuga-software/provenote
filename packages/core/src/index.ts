@@ -6,7 +6,7 @@ import { png } from "./formats/png";
 import { webp } from "./formats/webp";
 import type { AuditReport, CleanMode, CleanResult, Finding, Verdict } from "./types";
 
-export type { AuditReport, CleanMode, CleanResult, Finding, Format, Severity, Verdict, FindingKind } from "./types";
+export type { Block, BlockRole, AuditReport, CleanMode, CleanResult, Finding, Format, Severity, Verdict, FindingKind } from "./types";
 export type { CleanOptions } from "./formats/handler";
 export { ParseError } from "./bytes";
 export { SOURCE_TYPE_LABELS } from "./sources";
@@ -38,7 +38,12 @@ function verdictOf(findings: Finding[]): Verdict {
 export function audit(bytes: Uint8Array): AuditReport {
   const handler = handlerFor(bytes);
   const result = handler.audit(bytes);
-  return { format: handler.format, verdict: verdictOf(result.findings), ...result };
+  const layout = result.layout.map((block) => {
+    const location = block.location;
+    const flagged = location !== undefined && result.findings.some((f) => f.location.startsWith(location) && f.removedBy.includes("targeted"));
+    return flagged ? { ...block, flagged } : block;
+  });
+  return { format: handler.format, verdict: verdictOf(result.findings), ...result, layout };
 }
 
 function key(f: Finding): string {

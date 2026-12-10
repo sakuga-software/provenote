@@ -1,4 +1,4 @@
-import type { CleanMode, Finding, Format } from "../types";
+import type { Block, CleanMode, Finding, Format } from "../types";
 
 export interface CleanOptions {
   /** Targeted mode also blanks EXIF Software and xmp:CreatorTool. One report ties the Software tag to an AI label. */
@@ -9,6 +9,7 @@ export interface FormatAudit {
   findings: Finding[];
   imageDigest: string;
   warnings: string[];
+  layout: Block[];
 }
 
 export interface FormatHandler {

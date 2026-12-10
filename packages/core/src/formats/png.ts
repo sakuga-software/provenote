@@ -3,7 +3,7 @@ import { ParseError, ascii, be32, concat, latin1, startsWith, u32be, utf8 } from
 import { analyzeExif, blankExifRanges, orientationOnlyTiff, parseExif, targetedExifRanges } from "../exif";
 import { Sha256, crc32 } from "../hash";
 import { AI_TOOL_PATTERN } from "../sources";
-import type { CleanMode, Finding } from "../types";
+import type { Block, CleanMode, Finding } from "../types";
 import { analyzeXmp, cleanXmpTargeted } from "../xmp";
 import type { CleanOptions, FormatHandler } from "./handler";
 
@@ -117,7 +117,15 @@ function audit(bytes: Uint8Array) {
       findings.push({ kind: "other-metadata", severity: "info", generative: false, location, title: "Date de modification PNG", detail: "", removedBy: ["all"] });
     }
   }
-  return { findings, imageDigest: hash.hex(), warnings: [] };
+  const layout: Block[] = [];
+  for (const c of chunks) {
+    const role = c.type === "IDAT" ? "image" : METADATA_TYPES.has(c.type) ? "metadata" : "structure";
+    const label = c.type === "IDAT" ? "Données image" : c.type === "caBX" ? "C2PA" : c.type;
+    const last = layout[layout.length - 1];
+    if (last && last.label === label) last.size += c.end - c.start;
+    else layout.push({ label, size: c.end - c.start, role, ...(role === "metadata" ? { location: `chunk ${c.type}` } : {}) });
+  }
+  return { findings, imageDigest: hash.hex(), warnings: [], layout };
 }
 
 function clean(bytes: Uint8Array, mode: CleanMode, options: CleanOptions): Uint8Array {

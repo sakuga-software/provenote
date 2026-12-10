@@ -3,7 +3,7 @@ import { ParseError, be16, concat, indexOf, latin1, startsWith, u16be, u32be, ut
 import { analyzeExif, blankExifRanges, orientationOnlyTiff, parseExif, targetedExifRanges } from "../exif";
 import { Sha256 } from "../hash";
 import { AI_TOOL_PATTERN } from "../sources";
-import type { CleanMode, Finding } from "../types";
+import type { Block, CleanMode, Finding } from "../types";
 import { analyzeXmp, cleanXmpTargeted, containsXmpTargets } from "../xmp";
 import type { CleanOptions, FormatHandler } from "./handler";
 
@@ -206,7 +206,35 @@ function audit(bytes: Uint8Array) {
   }
   const ext = extendedXmp(bytes, segments);
   if (ext) findings.push(...analyzeXmp(ext, "APP1 (XMP étendu)"));
-  return { findings, imageDigest: digest(bytes, parsed), warnings: trailingWarnings(bytes, parsed.scanStart) };
+  return { findings, imageDigest: digest(bytes, parsed), warnings: trailingWarnings(bytes, parsed.scanStart), layout: layout(bytes, parsed) };
+}
+
+const BLOCK_LABELS: Record<SegmentKind, [string, string | undefined]> = {
+  jfif: ["JFIF", undefined],
+  exif: ["EXIF", "APP1 (EXIF)"],
+  xmp: ["XMP", "APP1 (XMP)"],
+  "xmp-ext": ["XMP étendu", "APP1 (XMP étendu)"],
+  icc: ["ICC", undefined],
+  mpf: ["MPF", undefined],
+  jumbf: ["C2PA", "APP11"],
+  photoshop: ["IPTC", "APP13"],
+  adobe: ["Adobe", undefined],
+  comment: ["COM", "COM"],
+  "other-app": ["APP", undefined],
+  image: ["Tables", undefined],
+};
+
+function layout(bytes: Uint8Array, parsed: ParsedJpeg): Block[] {
+  const blocks: Block[] = [{ label: "SOI", size: 2, role: "structure" }];
+  for (const s of parsed.segments) {
+    const [label, location] = BLOCK_LABELS[s.kind];
+    const role = s.kind === "image" || s.kind === "jfif" || s.kind === "adobe" || s.kind === "mpf" ? "structure" : "metadata";
+    const last = blocks[blocks.length - 1]!;
+    if (last.label === label && last.location === location) last.size += s.end - s.start;
+    else blocks.push({ label, size: s.end - s.start, role, ...(location ? { location } : {}) });
+  }
+  blocks.push({ label: "Données image", size: bytes.length - parsed.scanStart, role: "image" });
+  return blocks;
 }
 
 function xmpSummary(xml: string, location: string): Finding {

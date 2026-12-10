@@ -2,7 +2,7 @@ import { analyzeC2pa } from "../c2pa";
 import { ParseError, ascii, concat, latin1, le32, startsWith, u32le, utf8 } from "../bytes";
 import { analyzeExif, blankExifRanges, orientationOnlyTiff, parseExif, targetedExifRanges } from "../exif";
 import { Sha256 } from "../hash";
-import type { CleanMode, Finding } from "../types";
+import type { Block, CleanMode, Finding } from "../types";
 import { analyzeXmp, cleanXmpTargeted } from "../xmp";
 import type { CleanOptions, FormatHandler } from "./handler";
 
@@ -44,7 +44,15 @@ function chunk(type: string, data: Uint8Array): Uint8Array {
 function audit(bytes: Uint8Array) {
   const findings: Finding[] = [];
   const hash = new Sha256();
+  const layout: Block[] = [{ label: "RIFF", size: 12, role: "structure" }];
   for (const c of parse(bytes)) {
+    const isImage = c.type === "VP8 " || c.type === "VP8L" || c.type === "ALPH" || c.type === "ANMF";
+    layout.push({
+      label: isImage ? "Données image" : c.type === "C2PA" ? "C2PA" : c.type.trim(),
+      size: c.end - c.start,
+      role: isImage ? "image" : METADATA.has(c.type) ? "metadata" : "structure",
+      ...(METADATA.has(c.type) ? { location: `chunk ${c.type.trim()}` } : {}),
+    });
     const location = `chunk ${c.type.trim()}`;
     if (c.type === "VP8X") hash.update(c.data.subarray(4));
     else if (!METADATA.has(c.type)) hash.update(bytes.subarray(c.start, c.end));
@@ -56,7 +64,7 @@ function audit(bytes: Uint8Array) {
       findings.push({ kind: "xmp", severity: "info", generative: false, location, title: "Paquet XMP", detail: `${xml.length} caractères`, removedBy: ["all"] });
     }
   }
-  return { findings, imageDigest: hash.hex(), warnings: [] };
+  return { findings, imageDigest: hash.hex(), warnings: [], layout };
 }
 
 function clean(bytes: Uint8Array, mode: CleanMode, options: CleanOptions): Uint8Array {

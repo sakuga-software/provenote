@@ -39,6 +39,19 @@ export interface Finding {
   removedBy: CleanMode[];
 }
 
+export type BlockRole = "structure" | "metadata" | "image";
+
+/** One part of the file, in file order, for the file map. */
+export interface Block {
+  label: string;
+  size: number;
+  role: BlockRole;
+  /** Findings whose `location` starts with this prefix belong to the block. */
+  location?: string;
+  /** Targeted mode changes or removes data in this block. */
+  flagged?: boolean;
+}
+
 export type Verdict = "clean" | "provenance" | "ai-label" | "generative";
 
 export interface AuditReport {
@@ -47,6 +60,7 @@ export interface AuditReport {
   findings: Finding[];
   imageDigest: string;
   warnings: string[];
+  layout: Block[];
 }
 
 export interface CleanResult {

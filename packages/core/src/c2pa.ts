@@ -1,16 +1,34 @@
-import { latin1 } from "./bytes";
+import { indexOf, latin1 } from "./bytes";
 import { GENERATIVE_SOURCE_TYPES, POSSIBLY_GENERATIVE_SOURCE_TYPES, SOURCE_TYPE_LABELS, sourceTypeName } from "./sources";
 import type { Finding } from "./types";
 
-function printableStrings(text: string): string[] {
-  return text.match(/[\x20-\x7e]{3,}/g) ?? [];
+function cborTextAt(bytes: Uint8Array, at: number): string | null {
+  const head = bytes[at];
+  if (head === undefined || head < 0x60 || head > 0x79) return null;
+  let length = head - 0x60;
+  let start = at + 1;
+  if (head === 0x78) {
+    length = bytes[at + 1]!;
+    start = at + 2;
+  } else if (head === 0x79) {
+    length = (bytes[at + 1]! << 8) | bytes[at + 2]!;
+    start = at + 3;
+  }
+  if (start + length > bytes.length) return null;
+  return new TextDecoder().decode(bytes.subarray(start, start + length));
 }
 
-function valueAfter(strings: string[], key: string): string[] {
+/** Finds each CBOR text key in the store and returns the text value that follows it. */
+function cborValuesAfter(bytes: Uint8Array, key: string): string[] {
+  const encoded = new TextEncoder().encode(key);
+  const needle = new Uint8Array(encoded.length + 1);
+  needle[0] = 0x60 + encoded.length;
+  needle.set(encoded, 1);
   const out: string[] = [];
-  strings.forEach((s, i) => {
-    if (s.endsWith(key) && strings[i + 1]) out.push(strings[i + 1]!.replace(/^[^\w(]+/, ""));
-  });
+  for (let i = indexOf(bytes, needle); i >= 0; i = indexOf(bytes, needle, i + 1)) {
+    const value = cborTextAt(bytes, i + needle.length);
+    if (value) out.push(value);
+  }
   return out;
 }
 
@@ -20,11 +38,10 @@ function valueAfter(strings: string[], key: string): string[] {
  */
 export function analyzeC2pa(store: Uint8Array, location: string): Finding {
   const text = latin1(store);
-  const strings = printableStrings(text);
   const sourceTypes = [...new Set([...text.matchAll(/digitalsourcetype\/([A-Za-z]+)/g)].map((m) => sourceTypeName(m[1]!)))];
-  const actions = [...new Set([...text.matchAll(/c2pa\.(created|opened|edited|placed|drawing|color_adjustments|cropped|filtered|resized|converted|published|transcoded|removed|repackaged|unknown)/g)].map((m) => m[0]))];
-  const agents = [...new Set(valueAfter(strings, "name").filter((v) => /[a-z]/i.test(v) && v.length < 80))];
-  const generators = [...new Set([...valueAfter(strings, "claim_generator"), ...strings.filter((s) => /^(Adobe|Google|OpenAI|Microsoft|Samsung|Truepic|Leica|Nikon|Sony|Canon)\b/.test(s))])];
+  const actions = [...new Set(cborValuesAfter(store, "action").filter((a) => /^c2pa\./.test(a)))];
+  const agents = [...new Set(cborValuesAfter(store, "name").filter((v) => v.length < 80 && !/^(jumbf manifest|c2pa)/.test(v)))];
+  const generators = [...new Set([...cborValuesAfter(store, "claim_generator"), ...cborValuesAfter(store, "softwareAgent")])];
   const genaiHint = /uses genai|com\.adobe\.firefly|firefly/i.test(text);
   const generative = genaiHint || sourceTypes.some((s) => GENERATIVE_SOURCE_TYPES.has(s));
   const possible = sourceTypes.some((s) => POSSIBLY_GENERATIVE_SOURCE_TYPES.has(s));
