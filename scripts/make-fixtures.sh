@@ -36,3 +36,4 @@ done
 exiftool -q -PNG:parameters='a cat, masterpiece Steps: 20, Sampler: Euler a, Model: sd_xl_base_1.0' -o sd.png base.png
 cd - >/dev/null
 cp "$work"/base.jpg "$work"/full.* "$work"/sd.png "$out"/
+c2patool "$out/base.jpg" -m "$(dirname "$0")/lightroom-remove-manifest.json" -o "$out/lightroom-remove.jpg" -f >/dev/null

@@ -29,10 +29,11 @@ final class AppModel {
     var busy = false
     var lastMessage: String?
 
-    @ObservationIgnored
-    var removeSoftware: Bool {
-        get { UserDefaults.standard.object(forKey: "removeSoftware") as? Bool ?? true }
-        set { UserDefaults.standard.set(newValue, forKey: "removeSoftware") }
+    var removeSoftware: Bool = UserDefaults.standard.object(forKey: "removeSoftware") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(removeSoftware, forKey: "removeSoftware")
+            for item in items where item.output == nil { audit(item) }
+        }
     }
 
     var selected: FileItem? { items.first { $0.id == selection } }
@@ -44,18 +45,21 @@ final class AppModel {
         let newItems = files.map(FileItem.init)
         items.append(contentsOf: newItems)
         if selection == nil { selection = newItems.first?.id }
-        for item in newItems {
-            Task.detached(priority: .userInitiated) {
-                do {
-                    let data = try Data(contentsOf: item.url)
-                    let report = try CoreEngine.shared.audit(data)
-                    await MainActor.run {
-                        item.report = report
-                        item.include = report.needsTargetedClean
-                    }
-                } catch {
-                    await MainActor.run { item.error = error.localizedDescription }
+        newItems.forEach(audit)
+    }
+
+    private func audit(_ item: FileItem) {
+        let removeSoftware = self.removeSoftware
+        Task.detached(priority: .userInitiated) {
+            do {
+                let data = try Data(contentsOf: item.url)
+                let report = try CoreEngine.shared.audit(data, removeSoftware: removeSoftware)
+                await MainActor.run {
+                    item.report = report
+                    item.include = report.needsTargetedClean
                 }
+            } catch {
+                await MainActor.run { item.error = error.localizedDescription }
             }
         }
     }

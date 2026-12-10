@@ -25,8 +25,8 @@ function call<T>(request: Request): Promise<T> {
   });
 }
 
-export function auditFile(bytes: Uint8Array): Promise<AuditReport> {
-  return call({ op: "audit", bytes });
+export function auditFile(bytes: Uint8Array, removeSoftware: boolean): Promise<AuditReport> {
+  return call({ op: "audit", bytes, removeSoftware });
 }
 
 export function cleanFile(bytes: Uint8Array, mode: CleanMode, removeSoftware: boolean): Promise<CleanResult> {

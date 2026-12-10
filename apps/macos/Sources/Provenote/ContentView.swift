@@ -163,14 +163,18 @@ struct FileRow: View {
 struct Thumbnail: View {
     let url: URL
     let size: CGFloat
+    @State private var image: NSImage?
 
     var body: some View {
         Group {
-            if let image = NSImage(contentsOf: url) {
+            if let image {
                 Image(nsImage: image).resizable().aspectRatio(contentMode: .fill)
             } else {
                 Color.secondary.opacity(0.2)
             }
+        }
+        .task(id: url) {
+            image = await Task.detached(priority: .utility) { Thumbnails.image(for: url, maxPixels: 120) }.value
         }
         .frame(width: size * 1.5, height: size)
         .clipShape(RoundedRectangle(cornerRadius: 3))

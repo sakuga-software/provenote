@@ -1,9 +1,15 @@
 name: CI
 
+# The repository is public. Keep every job on GitHub-hosted runners:
+# a pull request from a fork must never run on the organization's own machines.
+
 on:
   pull_request:
   push:
     branches: [main]
+
+permissions:
+  contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -11,7 +17,7 @@ concurrency:
 
 jobs:
   core-and-web:
-    runs-on: [self-hosted, sakuga-light]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -21,14 +27,19 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
-      - run: pnpm --filter @provenote/core test
+      - run: pnpm test
       - run: pnpm build
 
   macos:
-    runs-on: [self-hosted, sakuga-mac]
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: brew install exiftool
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @provenote/core test
+      - run: pnpm test
       - run: apps/macos/scripts/build-app.sh

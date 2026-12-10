@@ -1,7 +1,7 @@
 import { audit, clean, type CleanMode } from "@provenote/core";
 
 export type WorkerRequest =
-  | { id: number; op: "audit"; bytes: Uint8Array }
+  | { id: number; op: "audit"; bytes: Uint8Array; removeSoftware: boolean }
   | { id: number; op: "clean"; bytes: Uint8Array; mode: CleanMode; removeSoftware: boolean };
 
 self.onmessage = (event: MessageEvent<WorkerRequest>) => {
@@ -9,7 +9,7 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
   try {
     const result =
       request.op === "audit"
-        ? audit(request.bytes)
+        ? audit(request.bytes, { removeSoftware: request.removeSoftware })
         : clean(request.bytes, request.mode, { removeSoftware: request.removeSoftware });
     const transfer = "bytes" in result ? [result.bytes.buffer as ArrayBuffer] : [];
     self.postMessage({ id: request.id, ok: true, result }, { transfer });

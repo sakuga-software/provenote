@@ -35,9 +35,17 @@ function verdictOf(findings: Finding[]): Verdict {
   return "clean";
 }
 
-export function audit(bytes: Uint8Array): AuditReport {
+function applyOptions(findings: Finding[], options: CleanOptions): Finding[] {
+  return findings.map((f) =>
+    f.kind === "software" && !f.generative ? { ...f, removedBy: options.removeSoftware ? ["targeted", "all"] : ["all"] } : f,
+  );
+}
+
+/** Audits a file. The options change which findings targeted mode removes, so they must match the later `clean` call. */
+export function audit(bytes: Uint8Array, options: CleanOptions = DEFAULT_OPTIONS): AuditReport {
   const handler = handlerFor(bytes);
-  const result = handler.audit(bytes);
+  const raw = handler.audit(bytes);
+  const result = { ...raw, findings: applyOptions(raw.findings, options) };
   const layout = result.layout.map((block) => {
     const location = block.location;
     const flagged = location !== undefined && result.findings.some((f) => f.location.startsWith(location) && f.removedBy.includes("targeted"));
@@ -52,9 +60,9 @@ function key(f: Finding): string {
 
 export function clean(bytes: Uint8Array, mode: CleanMode, options: CleanOptions = DEFAULT_OPTIONS): CleanResult {
   const handler = handlerFor(bytes);
-  const before = audit(bytes);
+  const before = audit(bytes, options);
   const cleaned = handler.clean(bytes, mode, options);
-  const after = audit(cleaned);
+  const after = audit(cleaned, options);
   const afterKeys = new Set(after.findings.map(key));
   return {
     bytes: cleaned,

@@ -53,6 +53,19 @@ export function App() {
 
   const update = (id: number, patch: Partial<Item>) => setItems((list) => list.map((i) => (i.id === id ? { ...i, ...patch } : i)));
 
+  const removeSoftwareRef = useRef(removeSoftware);
+
+  useEffect(() => {
+    if (removeSoftwareRef.current === removeSoftware) return;
+    removeSoftwareRef.current = removeSoftware;
+    setItems((list) => {
+      for (const item of list) {
+        auditFile(item.bytes.slice(), removeSoftware).then((report) => update(item.id, { report, selected: needsAction(report) }));
+      }
+      return list;
+    });
+  }, [removeSoftware]);
+
   const addFiles = useCallback(async (files: FileList | File[]) => {
     setView("audit");
     for (const file of Array.from(files)) {
@@ -60,7 +73,7 @@ export function App() {
       const bytes = new Uint8Array(await file.arrayBuffer());
       const item: Item = { id, file, bytes, preview: URL.createObjectURL(file), selected: true, acknowledged: false, expanded: false };
       setItems((list) => [...list, item]);
-      auditFile(bytes.slice())
+      auditFile(bytes.slice(), removeSoftwareRef.current)
         .then((report) => update(id, { report, expanded: false, selected: needsAction(report) }))
         .catch((e: Error) => update(id, { error: e.message, selected: false }));
     }
@@ -262,6 +275,9 @@ function FileCard({ item, mode, onChange }: { item: Item; mode: CleanMode; onCha
 
       {report?.verdict === "generative" && generative && (
         <div className="callout callout-inline">
+          {generative.detail.split("\n").filter((line) => line.startsWith("Lightroom :")).map((line) => (
+            <p key={line}>{line}</p>
+          ))}
           <p>
             <strong>Ce fichier déclare une création ou une retouche par IA générative.</strong>{" "}
             {generative.kind === "ai-generator-text"

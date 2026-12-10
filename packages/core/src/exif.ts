@@ -1,5 +1,5 @@
 import { concat, latin1 } from "./bytes";
-import { AI_TOOL_PATTERN } from "./sources";
+import { AI_GENERATOR_TEXT_PATTERN, AI_TOOL_PATTERN } from "./sources";
 import type { Finding } from "./types";
 
 export interface ExifRange {
@@ -92,10 +92,10 @@ export function analyzeExif(tiff: Uint8Array, location: string): Finding[] {
         tool: r.value,
         removedBy: ["targeted", "all"],
       });
-    } else if ((r.tag === 0x9286 || r.tag === 0x010e) && (isSdParameters(r.value) || AI_TOOL_PATTERN.test(r.value))) {
+    } else if ((r.tag === 0x9286 || r.tag === 0x010e) && (isSdParameters(r.value) || AI_GENERATOR_TEXT_PATTERN.test(r.value))) {
       findings.push({
         kind: "ai-generator-text",
-        severity: "ai-label",
+        severity: "provenance",
         generative: true,
         location: `${location} · ${exifTagName(r.tag)}`,
         title: "Paramètres d'un générateur d'images",
@@ -123,7 +123,7 @@ export function targetedExifRanges(tiff: Uint8Array, removeSoftware: boolean): E
   if (!info) return [];
   return info.ranges.filter((r) => {
     if (r.tag === 0x0131) return removeSoftware || AI_TOOL_PATTERN.test(r.value);
-    if (r.tag === 0x9286 || r.tag === 0x010e) return isSdParameters(r.value) || AI_TOOL_PATTERN.test(r.value);
+    if (r.tag === 0x9286 || r.tag === 0x010e) return isSdParameters(r.value) || AI_GENERATOR_TEXT_PATTERN.test(r.value);
     return false;
   });
 }

@@ -2,7 +2,7 @@ import { analyzeC2pa } from "../c2pa";
 import { ParseError, be16, concat, indexOf, latin1, startsWith, u16be, u32be, utf8 } from "../bytes";
 import { analyzeExif, blankExifRanges, orientationOnlyTiff, parseExif, targetedExifRanges } from "../exif";
 import { Sha256 } from "../hash";
-import { AI_TOOL_PATTERN } from "../sources";
+import { AI_GENERATOR_TEXT_PATTERN } from "../sources";
 import type { Block, CleanMode, Finding } from "../types";
 import { analyzeXmp, cleanXmpTargeted, containsXmpTargets } from "../xmp";
 import type { CleanOptions, FormatHandler } from "./handler";
@@ -179,10 +179,10 @@ function audit(bytes: Uint8Array) {
         break;
       case "comment": {
         const text = latin1(p);
-        const ai = AI_TOOL_PATTERN.test(text);
+        const ai = AI_GENERATOR_TEXT_PATTERN.test(text);
         findings.push({
           kind: ai ? "ai-generator-text" : "comment",
-          severity: ai ? "ai-label" : "info",
+          severity: ai ? "provenance" : "info",
           generative: ai,
           location: "COM",
           title: "Commentaire JPEG",
@@ -310,7 +310,7 @@ function clean(bytes: Uint8Array, mode: CleanMode, options: CleanOptions): Uint8
         break;
       }
       case "comment":
-        if (!AI_TOOL_PATTERN.test(latin1(p))) push(original);
+        if (!AI_GENERATOR_TEXT_PATTERN.test(latin1(p))) push(original);
         break;
       default:
         push(original);

@@ -2,13 +2,14 @@ import SwiftUI
 
 struct PreviewPane: View {
     @Bindable var item: FileItem
+    @State private var preview: NSImage?
 
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
                 Color(light: 0xE2E2E0, dark: 0x161617)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                if let image = NSImage(contentsOf: item.url) {
+                if let image = preview {
                     Image(nsImage: image)
                         .resizable()
                         .aspectRatio(contentMode: .fit)
@@ -50,6 +51,11 @@ struct PreviewPane: View {
             .padding(20)
             .background(.background)
         }
+        .task(id: item.url) {
+            preview = nil
+            let url = item.url
+            preview = await Task.detached(priority: .userInitiated) { Thumbnails.image(for: url, maxPixels: 2048) }.value
+        }
     }
 }
 
@@ -58,8 +64,18 @@ struct GenerativeNotice: View {
 
     private var isGenerator: Bool { item.report?.findings.contains { $0.kind == "ai-generator-text" } ?? false }
 
+    private var advice: String? {
+        item.report?.findings.lazy
+            .flatMap { $0.detail.split(separator: "\n") }
+            .first { $0.hasPrefix("Lightroom :") }
+            .map(String.init)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if let advice {
+                Text(advice)
+            }
             Text(isGenerator
                  ? "**Cette image vient d'un générateur.** provenote peut retirer les paramètres, mais l'image reste une création IA. Si vous la publiez, dites-le."
                  : "**Ce marqueur décrit une vraie retouche générative.** Retirer la déclaration ne retire pas la retouche. À vous de juger si elle change le sens de la photo.")
@@ -187,7 +203,7 @@ struct FindingRow: View {
             }
             Text(finding.location).font(.caption.monospaced()).foregroundStyle(.secondary)
             if !finding.detail.isEmpty {
-                Text(finding.detail).font(.caption.monospaced()).lineLimit(6).textSelection(.enabled)
+                Text(finding.detail).font(.caption.monospaced()).lineLimit(14).textSelection(.enabled)
             }
             Text(Explain.byKind[finding.kind] ?? "").font(.callout)
             Text(finding.removedBy.contains(mode) ? "Retiré en mode \(mode.label)" : "Gardé en mode \(mode.label)")

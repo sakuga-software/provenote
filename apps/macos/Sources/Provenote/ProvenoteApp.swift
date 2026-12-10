@@ -54,12 +54,12 @@ struct ProvenoteApp: App {
 
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
-    @AppStorage("removeSoftware") private var removeSoftware = true
 
     var body: some View {
+        @Bindable var model = model
         Form {
             Section("Mode Ciblé") {
-                Toggle("Effacer aussi le nom du logiciel d'export", isOn: $removeSoftware)
+                Toggle("Effacer aussi le nom du logiciel d'export", isOn: $model.removeSoftware)
                 Text("Un cas signalé associe le seul champ EXIF Software à l'étiquette IA d'Instagram. Ce n'est pas confirmé.")
                     .font(.callout)
                     .foregroundStyle(.secondary)

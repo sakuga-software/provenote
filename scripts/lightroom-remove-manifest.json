@@ -1,0 +1,10 @@
+{
+  "claim_generator_info": [{"name": "Adobe Lightroom Classic", "version": "15.6"}],
+  "assertions": [{"label": "c2pa.actions", "data": {"actions": [
+    {"action": "c2pa.opened"},
+    {"action": "c2pa.drawing",
+     "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/compositeWithTrainedAlgorithmicMedia",
+     "parameters": {"com.adobe.acr": "Healing", "com.adobe.acr.value": "Healing changed, Uses GenAI"},
+     "softwareAgent": {"name": "Adobe Remove Object", "version": "1"}}
+  ]}}]
+}

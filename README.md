@@ -25,13 +25,21 @@ Formats : JPEG, PNG, WebP, HEIC/HEIF.
 
 ## Pourquoi Instagram étiquette des photos réelles
 
-Meta dit lire les informations « générées par IA » des standards **C2PA** et **IPTC** ([annonce Meta, 2024](https://about.fb.com/news/2024/02/labeling-ai-generated-images-on-facebook-instagram-and-threads/)). Or les logiciels Adobe écrivent ces données :
+Meta dit lire les informations « générées par IA » des standards **C2PA** et **IPTC** ([annonce Meta, 2024](https://about.fb.com/news/2024/02/labeling-ai-generated-images-on-facebook-instagram-and-threads/)). La valeur qui déclenche l'étiquette est en général `compositeWithTrainedAlgorithmicMedia` : « modifié avec de l'IA générative ».
 
-- depuis août 2026, Adobe ajoute d'office un manifeste C2PA quand un outil **génératif** sert, même une fois (Suppression générative, Remplissage génératif). Le réglage « Content Credentials » à l'export ne l'enlève pas ;
-- ce manifeste contient `compositeWithTrainedAlgorithmicMedia`, la valeur qui déclenche l'étiquette ;
-- un cas signalé sur le forum Adobe associe aussi l'étiquette au seul champ EXIF `Software` d'un export Lightroom. Ce n'est pas confirmé. L'option « effacer le nom du logiciel » est donc active par défaut, et vous pouvez la couper.
+**Ce que nous avons observé sur de vrais exports (décembre 2026).** Sur onze photos d'une photographe, neuf portaient l'étiquette. Les neuf avaient le même manifeste C2PA :
 
-Les outils non génératifs (Débruitage IA, Super résolution, Flou d'objectif) n'écrivent pas de marqueur génératif selon Adobe.
+1. Lightroom Classic 15.6, outil **Supprimer** avec l'option **« Utiliser l'IA générative »** (l'outil `Adobe Remove Object`, « Healing changed, Uses GenAI ») ;
+2. puis InDesign, qui a recopié le manifeste à l'export.
+
+Les deux photos sans étiquette n'avaient aucun manifeste. La cause n'était donc pas une métadonnée anodine d'Adobe, mais une petite retouche faite par IA générative, souvent sans le savoir.
+
+**La meilleure correction se fait à la source** : dans l'outil Supprimer de Lightroom, décochez « Utiliser l'IA générative » (ou servez-vous de Corriger / Dupliquer), refaites la retouche et réexportez. Le fichier n'aura alors aucun marqueur à retirer. provenote affiche ce conseil quand il reconnaît ce cas.
+
+Ce que d'autres rapportent, sans que nous l'ayons vérifié :
+
+- des utilisateurs et un employé d'Adobe indiquent que Lightroom ajoute ce manifeste dès qu'un outil génératif a servi, même si l'option « Content Credentials » est désactivée à l'export ([forum Adobe](https://community.adobe.com/questions-680/c2pa-ai-metadata-persisting-despite-content-credentials-being-disabled-1652317), [autre fil](https://community.adobe.com/questions-675/lrc-now-adding-ai-content-credentials-automatically-on-export-1639701)) ;
+- un utilisateur associe l'étiquette au seul champ EXIF `Software` d'un export Lightroom ([forum Adobe](https://community.adobe.com/questions-680/exif-software-tag-and-ai-marker-1633622)). C'est pourquoi provenote propose d'effacer aussi ce champ. L'option est active par défaut et vous pouvez la couper.
 
 ## Limites, et ce que provenote ne fait pas
 

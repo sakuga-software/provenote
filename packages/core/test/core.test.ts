@@ -142,3 +142,39 @@ describe("Adobe C2PA sample (c2pa-org public test files)", () => {
     expect(result.imageDataIdentical).toBe(true);
   });
 });
+
+describe("false positives", () => {
+  it.runIf(exiftool)("keeps a caption that only looks like an AI word", () => {
+    const path = save("caption.jpg", fixture("base.jpg"));
+    execFileSync("exiftool", ["-q", "-overwrite_original", "-EXIF:ImageDescription=Imagen de portada, Gemini et clean up du studio", "-EXIF:Software=Adobe Lightroom Classic 15.0", path]);
+    const bytes = new Uint8Array(readFileSync(path));
+    const report = audit(bytes, { removeSoftware: false });
+    expect(report.verdict).toBe("clean");
+    expect(report.findings.some((f) => f.removedBy.includes("targeted"))).toBe(false);
+    expect(clean(bytes, "targeted", { removeSoftware: false }).bytes).toEqual(bytes);
+    const withSoftware = clean(bytes, "targeted", { removeSoftware: true });
+    expect(withSoftware.removed.map((f) => f.kind)).toEqual(["software"]);
+    expect(exifDump(save("caption-clean.jpg", withSoftware.bytes))).toMatch(/Imagen de portada/);
+  });
+
+  it("does not call a plain C2PA capture manifest an AI label", () => {
+    const report = audit(fixture("adobe-20220124-CA.jpg"));
+    expect(report.findings.find((f) => f.kind === "c2pa-manifest")!.severity).toBe("provenance");
+    expect(report.verdict).toBe("provenance");
+  });
+});
+
+describe("Lightroom Remove tool with generative AI", () => {
+  it("names the tool and tells how to avoid the marker", () => {
+    const bytes = fixture("lightroom-remove.jpg");
+    const c2pa = audit(bytes).findings.find((f) => f.kind === "c2pa-manifest")!;
+    expect(c2pa.generative).toBe(true);
+    expect(c2pa.tool).toBe("Adobe Lightroom Classic");
+    expect(c2pa.detail).toContain("Adobe Remove Object");
+    expect(c2pa.detail).toContain("Lightroom : l'outil Supprimer");
+    expect(c2pa.detail).not.toMatch(/Mediaitemplates|inconnu/);
+    const result = clean(bytes, "targeted");
+    expect(result.after.verdict).toBe("clean");
+    expect(result.imageDataIdentical).toBe(true);
+  });
+});

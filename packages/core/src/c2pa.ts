@@ -2,6 +2,13 @@ import { indexOf, latin1 } from "./bytes";
 import { GENERATIVE_SOURCE_TYPES, POSSIBLY_GENERATIVE_SOURCE_TYPES, SOURCE_TYPE_LABELS, sourceTypeName } from "./sources";
 import type { Finding } from "./types";
 
+const APPS = /^(Adobe )?(Lightroom|Photoshop|InDesign|Illustrator|Firefly|Express|Camera Raw)|^Adobe Lightroom|^(Google|OpenAI|Microsoft|Samsung|Truepic|Leica|Nikon|Sony|Canon)\b/;
+
+const SOURCE_TYPE_IN_TEXT = new RegExp(
+  `digitalsourcetype/(${Object.keys(SOURCE_TYPE_LABELS).sort((a, b) => b.length - a.length).join("|")})`,
+  "g",
+);
+
 function cborTextAt(bytes: Uint8Array, at: number): string | null {
   const head = bytes[at];
   if (head === undefined || head < 0x60 || head > 0x79) return null;
@@ -38,24 +45,31 @@ function cborValuesAfter(bytes: Uint8Array, key: string): string[] {
  */
 export function analyzeC2pa(store: Uint8Array, location: string): Finding {
   const text = latin1(store);
-  const sourceTypes = [...new Set([...text.matchAll(/digitalsourcetype\/([A-Za-z]+)/g)].map((m) => sourceTypeName(m[1]!)))];
+  const sourceTypes = [...new Set([...text.matchAll(SOURCE_TYPE_IN_TEXT)].map((m) => sourceTypeName(m[1]!)))];
   const actions = [...new Set(cborValuesAfter(store, "action").filter((a) => /^c2pa\./.test(a)))];
-  const agents = [...new Set(cborValuesAfter(store, "name").filter((v) => v.length < 80 && !/^(jumbf manifest|c2pa)/.test(v)))];
-  const generators = [...new Set([...cborValuesAfter(store, "claim_generator"), ...cborValuesAfter(store, "softwareAgent")])];
+  const names = cborValuesAfter(store, "name").filter((v) => v.length < 80 && !/^(jumbf manifest|c2pa)/.test(v));
+  const agents = [...new Set([...cborValuesAfter(store, "softwareAgent"), ...names.filter((n) => !APPS.test(n))])];
+  const generators = [...new Set([...cborValuesAfter(store, "claim_generator"), ...names.filter((n) => APPS.test(n))])];
   const genaiHint = /uses genai|com\.adobe\.firefly|firefly/i.test(text);
   const generative = genaiHint || sourceTypes.some((s) => GENERATIVE_SOURCE_TYPES.has(s));
   const possible = sourceTypes.some((s) => POSSIBLY_GENERATIVE_SOURCE_TYPES.has(s));
-  const tool = [...generators, ...agents].find((s) => s.length > 2);
+  const tool = generators.length ? generators.join(", ") : agents[0];
 
   const lines: string[] = [];
   if (sourceTypes.length) lines.push(`Type de source : ${sourceTypes.map((s) => `${s} (${SOURCE_TYPE_LABELS[s] ?? "inconnu"})`).join(", ")}`);
   if (actions.length) lines.push(`Actions : ${actions.join(", ")}`);
-  if (genaiHint) lines.push("Le manifeste nomme un outil génératif (Firefly / Uses GenAI).");
+  if (generators.length) lines.push(`Applications : ${generators.join(", ")}`);
+  if (agents.length) lines.push(`Outils : ${agents.join(", ")}`);
+  if (/Remove Object/.test(agents.join(" ")) && /uses genai/i.test(text)) {
+    lines.push(
+      "Lightroom : l'outil Supprimer a servi avec l'option « Utiliser l'IA générative ». Une zone de l'image a été recomposée par IA. Décochez cette option, ou servez-vous de Corriger ou Dupliquer, puis refaites la retouche : l'export n'aura plus ce marqueur.",
+    );
+  } else if (genaiHint) lines.push("Le manifeste nomme un outil génératif (Firefly / Uses GenAI).");
   lines.push(`Taille : ${store.length} octets. Signature non vérifiée.`);
 
   return {
     kind: "c2pa-manifest",
-    severity: generative || possible || sourceTypes.length > 0 ? "ai-label" : "provenance",
+    severity: generative || possible ? "ai-label" : "provenance",
     generative,
     location,
     title: "Content Credentials (manifeste C2PA)",

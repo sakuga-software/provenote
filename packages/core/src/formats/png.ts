@@ -2,7 +2,7 @@ import { analyzeC2pa } from "../c2pa";
 import { ParseError, ascii, be32, concat, latin1, startsWith, u32be, utf8 } from "../bytes";
 import { analyzeExif, blankExifRanges, orientationOnlyTiff, parseExif, targetedExifRanges } from "../exif";
 import { Sha256, crc32 } from "../hash";
-import { AI_TOOL_PATTERN } from "../sources";
+import { AI_GENERATOR_TEXT_PATTERN, AI_TOOL_PATTERN } from "../sources";
 import type { Block, CleanMode, Finding } from "../types";
 import { analyzeXmp, cleanXmpTargeted } from "../xmp";
 import type { CleanOptions, FormatHandler } from "./handler";
@@ -57,8 +57,10 @@ function isXmp(t: TextChunk): boolean {
 }
 
 function isAiText(t: TextChunk): boolean {
-  if (AI_TEXT_KEYS.has(t.keyword.toLowerCase())) return t.keyword.toLowerCase() !== "comment" || AI_TOOL_PATTERN.test(t.text ?? "") || /"(prompt|steps|sampler|seed)"/i.test(t.text ?? "");
-  return t.text !== null && AI_TOOL_PATTERN.test(t.text);
+  const key = t.keyword.toLowerCase();
+  if (key === "software") return t.text !== null && AI_TOOL_PATTERN.test(t.text);
+  if (AI_TEXT_KEYS.has(key)) return key !== "comment" || AI_GENERATOR_TEXT_PATTERN.test(t.text ?? "") || /"(prompt|steps|sampler|seed)"/i.test(t.text ?? "");
+  return t.text !== null && AI_GENERATOR_TEXT_PATTERN.test(t.text);
 }
 
 function chunk(type: string, data: Uint8Array): Uint8Array {
@@ -93,7 +95,7 @@ function audit(bytes: Uint8Array) {
       } else if (isAiText(t)) {
         findings.push({
           kind: "ai-generator-text",
-          severity: "ai-label",
+          severity: "provenance",
           generative: true,
           location: where,
           title: "Paramètres d'un générateur d'images",

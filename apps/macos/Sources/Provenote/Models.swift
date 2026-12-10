@@ -51,7 +51,6 @@ struct AuditReport: Codable, Hashable {
 }
 
 struct CleanOutput: Codable {
-    let bytes: String
     let mode: CleanMode
     let removed: [Finding]
     let kept: [Finding]

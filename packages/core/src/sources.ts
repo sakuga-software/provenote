@@ -37,5 +37,10 @@ export function sourceTypeName(uriOrName: string): string {
     : uriOrName;
 }
 
+/** Matches AI tool names in fields that name a tool: Software, CreatorTool, Credit, edit history. */
 export const AI_TOOL_PATTERN =
-  /firefly|generative|genai|uses genai|dall[-·.]?e|midjourney|stable[ _-]?diffusion|sdxl|comfyui|automatic1111|novelai|imagen|gemini|chatgpt|openai|image ?playground|clean ?up|magic (editor|eraser)|made with google ai|leonardo\.ai|ideogram|flux\.?1|remove object/i;
+  /\bfirefly\b|\bgenai\b|generative (fill|remove|expand|extend)|\bdall[-·.]?e\b|\bmidjourney\b|stable[ _-]?diffusion|\bsdxl\b|\bcomfyui\b|automatic1111|\bnovelai\b|\bchatgpt\b|\bopenai\b|image ?playground|photos clean ?up|magic (editor|eraser)|made with google ai|leonardo\.ai|\bideogram\b|\bflux\.1\b|remove object/i;
+
+/** Matches free text, such as a caption, only if it names an image generator without doubt. */
+export const AI_GENERATOR_TEXT_PATTERN =
+  /\bmidjourney\b|stable[ _-]?diffusion|\bcomfyui\b|automatic1111|\bnovelai\b|\bdall[-·.]?e\b|made with google ai|\bsd_xl\b|\bnegative prompt:/i;
