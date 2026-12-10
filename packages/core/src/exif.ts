@@ -104,6 +104,8 @@ export function analyzeExif(tiff: Uint8Array, location: string): Finding[] {
       });
     }
   }
+  const copyright = info.ranges.find((r) => r.tag === 0x8298)?.value || undefined;
+  const artist = info.ranges.find((r) => r.tag === 0x013b)?.value || undefined;
   const described = info.ranges.filter((r) => r.value && r.tag !== 0x0131).map((r) => `${exifTagName(r.tag)}: ${r.value.slice(0, 60)}`);
   findings.push({
     kind: "exif",
@@ -113,6 +115,10 @@ export function analyzeExif(tiff: Uint8Array, location: string): Finding[] {
     title: "Données EXIF",
     detail: described.length ? described.join("; ") : "Réglages de prise de vue et données techniques",
     removedBy: ["all"],
+    credits: {
+      ...(copyright ? { copyright } : {}),
+      ...(artist ? { author: artist } : {}),
+    },
   });
   return findings;
 }

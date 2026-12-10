@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 import Foundation
 import Observation
 
@@ -19,15 +20,85 @@ final class FileItem: Identifiable {
 
     var name: String { url.lastPathComponent }
     var isGenerative: Bool { report?.verdict == .generative }
+    var mainCause: Cause? { report?.causes.first }
+}
+
+struct CauseGroup: Identifiable {
+    let cause: Cause
+    let items: [FileItem]
+    var id: String { cause.id }
+}
+
+struct BatchResult {
+    let copies: [URL]
+    let failures: [String]
+    let destination: ExportDestination
+}
+
+enum ExportDestination: Equatable {
+    /// A `provenote` folder next to each original. Copies keep their names.
+    case subfolder
+    /// Next to each original, with a `-provenote` suffix.
+    case beside
+    /// One folder for all copies. Copies keep their names.
+    case folder(URL)
+
+    static let subfolderName = "provenote"
+
+    var label: String {
+        switch self {
+        case .subfolder: return "Dossier « \(Self.subfolderName) » à côté des photos"
+        case .beside: return "À côté des originaux (-provenote)"
+        case .folder(let url): return url.lastPathComponent
+        }
+    }
+
+    func copyURL(for url: URL) -> URL {
+        let source = url.deletingLastPathComponent()
+        let base = url.deletingPathExtension().lastPathComponent
+        let (directory, stem): (URL, String) = switch self {
+        case .subfolder: (source.appendingPathComponent(Self.subfolderName, isDirectory: true), base)
+        case .beside: (source, "\(base)-provenote")
+        case .folder(let folder): (folder, folder.standardizedFileURL == source.standardizedFileURL ? "\(base)-provenote" : base)
+        }
+        let ext = url.pathExtension
+        var candidate = directory.appendingPathComponent(stem).appendingPathExtension(ext)
+        var n = 2
+        while FileManager.default.fileExists(atPath: candidate.path) {
+            candidate = directory.appendingPathComponent("\(stem)-\(n)").appendingPathExtension(ext)
+            n += 1
+        }
+        return candidate
+    }
+
+    fileprivate var stored: String {
+        switch self {
+        case .subfolder: return "subfolder"
+        case .beside: return "beside"
+        case .folder(let url): return url.path
+        }
+    }
+
+    fileprivate init(stored: String?) {
+        switch stored {
+        case nil, "subfolder": self = .subfolder
+        case "beside": self = .beside
+        case let path?: self = .folder(URL(fileURLWithPath: path, isDirectory: true))
+        }
+    }
 }
 
 @Observable
 final class AppModel {
+    static let overviewID = UUID()
+
     var items: [FileItem] = []
-    var selection: FileItem.ID?
+    var selection: UUID? = AppModel.overviewID
     var mode: CleanMode = .targeted
     var busy = false
-    var lastMessage: String?
+    var progress = 0
+    var lastBatch: BatchResult?
+    var confirmingGenerative = false
 
     var removeSoftware: Bool = UserDefaults.standard.object(forKey: "removeSoftware") as? Bool ?? false {
         didSet {
@@ -36,7 +107,16 @@ final class AppModel {
         }
     }
 
+    var destination = ExportDestination(stored: UserDefaults.standard.string(forKey: "exportDestination")) {
+        didSet { UserDefaults.standard.set(destination.stored, forKey: "exportDestination") }
+    }
+
+    var revealAfterClean: Bool = UserDefaults.standard.object(forKey: "revealAfterClean") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(revealAfterClean, forKey: "revealAfterClean") }
+    }
+
     var selected: FileItem? { items.first { $0.id == selection } }
+    var showsOverview: Bool { selection == Self.overviewID || selected == nil }
 
     static let extensions: Set<String> = ["jpg", "jpeg", "png", "webp", "heic", "heif"]
 
@@ -44,7 +124,8 @@ final class AppModel {
         let files = urls.flatMap(expand).filter { url in !items.contains { $0.url == url } }
         let newItems = files.map(FileItem.init)
         items.append(contentsOf: newItems)
-        if selection == nil { selection = newItems.first?.id }
+        selection = items.count == 1 ? items.first?.id : Self.overviewID
+        lastBatch = nil
         newItems.forEach(audit)
     }
 
@@ -73,31 +154,81 @@ final class AppModel {
         let enumerator = FileManager.default.enumerator(at: url, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
         return (enumerator?.allObjects as? [URL] ?? [])
             .filter { Self.extensions.contains($0.pathExtension.lowercased()) }
-            .sorted { $0.path < $1.path }
+            .filter { !$0.deletingPathExtension().lastPathComponent.hasSuffix("-provenote") }
+            .sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
     }
 
-    func isEligible(_ item: FileItem) -> Bool {
+    var analyzing: Int { items.filter { $0.report == nil && $0.error == nil }.count }
+
+    /// The item has something to clean in the current mode, and the user did not exclude it.
+    func wantsClean(_ item: FileItem) -> Bool {
         guard let report = item.report, item.include, item.output == nil else { return false }
-        if item.isGenerative && !item.acknowledged { return false }
         return mode == .all || report.needsTargetedClean
     }
 
-    var eligible: [FileItem] { items.filter(isEligible) }
+    func isEligible(_ item: FileItem) -> Bool {
+        wantsClean(item) && (!item.isGenerative || item.acknowledged)
+    }
 
-    func count(_ verdict: Verdict) -> Int { items.filter { $0.report?.verdict == verdict }.count }
+    var eligible: [FileItem] { items.filter(isEligible) }
+    var wanted: [FileItem] { items.filter(wantsClean) }
+    var needsAcknowledgement: [FileItem] { wanted.filter { $0.isGenerative && !$0.acknowledged } }
+    var cleaned: [FileItem] { items.filter { $0.output != nil } }
+
+    var causeGroups: [CauseGroup] {
+        var order: [String] = []
+        var groups: [String: (Cause, [FileItem])] = [:]
+        for item in items {
+            for cause in item.report?.causes ?? [] {
+                if groups[cause.id] == nil {
+                    order.append(cause.id)
+                    groups[cause.id] = (cause, [])
+                }
+                groups[cause.id]!.1.append(item)
+            }
+        }
+        return order.map { CauseGroup(cause: groups[$0]!.0, items: groups[$0]!.1) }
+            .sorted { ($0.cause.level, -$0.items.count) < ($1.cause.level, -$1.items.count) }
+    }
+
+    var withoutCause: [FileItem] { items.filter { $0.report != nil && $0.report!.causes.isEmpty } }
+
+    func acknowledgeAll() {
+        for item in items where item.isGenerative { item.acknowledged = true }
+    }
+
+    func setAllIncluded(_ include: Bool) {
+        for item in items where item.report != nil && item.output == nil {
+            item.include = include && (mode == .all || item.report!.needsTargetedClean)
+        }
+    }
 
     func remove(_ item: FileItem) {
         items.removeAll { $0.id == item.id }
-        if selection == item.id { selection = items.first?.id }
+        if selection == item.id { selection = Self.overviewID }
     }
 
-    /// Writes each copy next to its original with a `-provenote` suffix. The original file never changes.
+    func clear() {
+        items.removeAll()
+        selection = Self.overviewID
+        lastBatch = nil
+    }
+
+    /// Asks once for the whole batch if some files declare a real generative edit.
+    func requestClean() {
+        if needsAcknowledgement.isEmpty { cleanEligible() } else { confirmingGenerative = true }
+    }
+
+    /// Writes a cleaned copy of each eligible file. The original file never changes.
     func cleanEligible() {
         let targets = eligible
-        guard !targets.isEmpty else { return }
+        guard !targets.isEmpty, !busy else { return }
         busy = true
+        progress = 0
         let mode = self.mode
         let removeSoftware = self.removeSoftware
+        let destination = self.destination
+        let reveal = revealAfterClean
         Task.detached(priority: .userInitiated) {
             var written: [URL] = []
             var failures: [String] = []
@@ -105,39 +236,44 @@ final class AppModel {
                 do {
                     let data = try Data(contentsOf: item.url)
                     let (bytes, output) = try CoreEngine.shared.clean(data, mode: mode, removeSoftware: removeSoftware)
-                    let destination = Self.copyURL(for: item.url)
-                    try bytes.write(to: destination, options: .withoutOverwriting)
-                    written.append(destination)
+                    let copy = destination.copyURL(for: item.url)
+                    try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    try bytes.write(to: copy, options: .withoutOverwriting)
+                    written.append(copy)
                     await MainActor.run {
                         item.output = output
-                        item.outputURL = destination
+                        item.outputURL = copy
+                        self.progress += 1
                     }
                 } catch {
                     failures.append("\(item.name) : \(error.localizedDescription)")
                 }
             }
-            let writtenCopies = written
-            let failureLines = failures
+            let result = BatchResult(copies: written, failures: failures, destination: destination)
             await MainActor.run {
                 self.busy = false
-                self.lastMessage = failureLines.isEmpty
-                    ? "\(writtenCopies.count) copie\(writtenCopies.count > 1 ? "s" : "") écrite\(writtenCopies.count > 1 ? "s" : "") à côté des originaux."
-                    : failureLines.joined(separator: "\n")
-                if !writtenCopies.isEmpty { NSWorkspace.shared.activateFileViewerSelecting(writtenCopies) }
+                self.lastBatch = result
+                if reveal && !result.copies.isEmpty { NSWorkspace.shared.activateFileViewerSelecting(result.copies) }
             }
         }
     }
 
-    static func copyURL(for url: URL) -> URL {
-        let directory = url.deletingLastPathComponent()
-        let stem = url.deletingPathExtension().lastPathComponent
-        let ext = url.pathExtension
-        var candidate = directory.appendingPathComponent("\(stem)-provenote").appendingPathExtension(ext)
-        var n = 2
-        while FileManager.default.fileExists(atPath: candidate.path) {
-            candidate = directory.appendingPathComponent("\(stem)-provenote-\(n)").appendingPathExtension(ext)
-            n += 1
-        }
-        return candidate
+    func openPanel() {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = true
+        panel.allowedContentTypes = [.jpeg, .png, .webP, .heic, .heif]
+        panel.message = "Choisissez des photos ou un dossier"
+        if panel.runModal() == .OK { add(panel.urls) }
+    }
+
+    func chooseExportFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.prompt = "Choisir"
+        panel.message = "Dossier où provenote écrit les copies nettoyées"
+        if panel.runModal() == .OK, let url = panel.url { destination = .folder(url) }
     }
 }

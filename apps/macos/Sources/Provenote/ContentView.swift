@@ -4,28 +4,34 @@ import UniformTypeIdentifiers
 struct ContentView: View {
     @Environment(AppModel.self) private var model
     @State private var targeted = false
-    @State private var showInspector = true
+    @State private var showInspector = false
 
     var body: some View {
         @Bindable var model = model
         NavigationSplitView {
             Sidebar()
-                .navigationSplitViewColumnWidth(min: 220, ideal: 250)
+                .navigationSplitViewColumnWidth(min: 240, ideal: 270)
         } detail: {
             Group {
-                if let item = model.selected {
+                if model.items.isEmpty {
+                    EmptyState()
+                } else if let item = model.selected {
                     PreviewPane(item: item)
                 } else {
-                    EmptyState()
+                    OverviewView()
                 }
             }
             .inspector(isPresented: $showInspector) {
-                if let item = model.selected {
-                    Inspector(item: item)
-                        .inspectorColumnWidth(min: 300, ideal: 340, max: 460)
-                } else {
-                    Text("Aucune image").foregroundStyle(.secondary)
+                Group {
+                    if let item = model.selected {
+                        Inspector(item: item)
+                    } else {
+                        Text("Choisissez une photo pour voir ses détails techniques.")
+                            .foregroundStyle(.secondary)
+                            .padding()
+                    }
                 }
+                .inspectorColumnWidth(min: 300, ideal: 340, max: 460)
             }
         }
         .navigationTitle(model.selected?.name ?? "provenote")
@@ -37,25 +43,19 @@ struct ContentView: View {
                 }
                 .pickerStyle(.segmented)
                 .help(model.mode == .targeted
-                      ? "Retire les marqueurs de provenance et d'IA. Garde ICC, orientation, copyright et EXIF de l'appareil."
-                      : "Retire toutes les métadonnées. Garde ICC et orientation.")
+                      ? "Retire seulement les mentions d'IA et de provenance. Garde le copyright, l'appareil et les couleurs."
+                      : "Retire toutes les métadonnées. Garde les couleurs et l'orientation.")
             }
             ToolbarItem(placement: .primaryAction) {
-                Button {
-                    model.cleanEligible()
-                } label: {
-                    Label("Nettoyer les copies (\(model.eligible.count))", systemImage: "doc.badge.gearshape")
-                        .labelStyle(.titleAndIcon)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(model.eligible.isEmpty || model.busy)
+                CleanButton()
             }
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     showInspector.toggle()
                 } label: {
-                    Label("Inspecteur", systemImage: "sidebar.right")
+                    Label("Détails techniques", systemImage: "sidebar.right")
                 }
+                .help("Détails techniques")
             }
         }
         .dropDestination(for: URL.self) { urls, _ in
@@ -70,17 +70,53 @@ struct ContentView: View {
                     .allowsHitTesting(false)
             }
         }
-        .alert("Nettoyage terminé", isPresented: Binding(get: { model.lastMessage != nil }, set: { if !$0 { model.lastMessage = nil } })) {
-            Button("OK") { model.lastMessage = nil }
+        .confirmationDialog(confirmTitle, isPresented: $model.confirmingGenerative, titleVisibility: .visible) {
+            Button("Tout accepter et nettoyer \(model.wanted.count) photo\(model.wanted.count > 1 ? "s" : "")") {
+                model.acknowledgeAll()
+                model.cleanEligible()
+            }
+            let others = model.eligible.count
+            if others > 0 {
+                Button("Nettoyer seulement les \(others) autre\(others > 1 ? "s" : "")") { model.cleanEligible() }
+            }
+            Button("Annuler", role: .cancel) {}
         } message: {
-            Text(model.lastMessage ?? "")
+            Text("Ces photos contiennent une vraie retouche faite par IA. provenote retire la mention, pas la retouche. Pour un fichier sans mention, vous pouvez aussi refaire la retouche sans IA et réexporter.")
         }
+    }
+
+    private var confirmTitle: String {
+        let n = model.needsAcknowledgement.count
+        return n > 1 ? "\(n) photos déclarent une retouche par IA générative" : "1 photo déclare une retouche par IA générative"
     }
 
     private var subtitle: String {
         let n = model.items.count
         guard n > 0 else { return "" }
-        return "\(n) image\(n > 1 ? "s" : "") · \(model.eligible.count) à nettoyer"
+        if model.analyzing > 0 { return "Analyse de \(n) photo\(n > 1 ? "s" : "")…" }
+        let toClean = model.wanted.count
+        return "\(n) photo\(n > 1 ? "s" : "") · \(toClean) à nettoyer"
+    }
+}
+
+struct CleanButton: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let n = model.wanted.count
+        Button {
+            model.requestClean()
+        } label: {
+            if model.busy {
+                Label("Nettoyage \(model.progress)/\(model.eligible.count + model.progress)…", systemImage: "hourglass")
+            } else {
+                Label(n == 0 ? "Rien à nettoyer" : "Nettoyer \(n) photo\(n > 1 ? "s" : "")", systemImage: "wand.and.sparkles")
+            }
+        }
+        .labelStyle(.titleAndIcon)
+        .buttonStyle(.borderedProminent)
+        .disabled(n == 0 || model.busy || model.analyzing > 0)
+        .keyboardShortcut(.return, modifiers: .command)
     }
 }
 
@@ -90,47 +126,49 @@ struct Sidebar: View {
     var body: some View {
         @Bindable var model = model
         List(selection: $model.selection) {
-            Section("Images") {
-                ForEach(model.items) { item in
-                    FileRow(item: item)
-                        .tag(item.id)
-                        .contextMenu {
-                            Button("Afficher dans le Finder") { NSWorkspace.shared.activateFileViewerSelecting([item.url]) }
-                            Button("Retirer de la liste", role: .destructive) { model.remove(item) }
-                        }
-                }
-            }
             if !model.items.isEmpty {
-                Section("Verdicts") {
-                    VerdictCount(verdict: .generative, count: model.count(.generative) + model.count(.aiLabel))
-                    VerdictCount(verdict: .provenance, count: model.count(.provenance))
-                    VerdictCount(verdict: .clean, count: model.count(.clean))
+                Label("Vue d'ensemble", systemImage: "square.grid.2x2")
+                    .tag(AppModel.overviewID)
+                Section {
+                    ForEach(model.items) { item in
+                        FileRow(item: item)
+                            .tag(item.id)
+                            .contextMenu {
+                                Button("Afficher dans le Finder") { NSWorkspace.shared.activateFileViewerSelecting([item.url]) }
+                                if let copy = item.outputURL {
+                                    Button("Afficher la copie nettoyée") { NSWorkspace.shared.activateFileViewerSelecting([copy]) }
+                                }
+                                Divider()
+                                Button("Retirer de la liste", role: .destructive) { model.remove(item) }
+                            }
+                    }
+                } header: {
+                    HStack {
+                        Text("Photos")
+                        Spacer()
+                        Menu {
+                            Button("Tout cocher") { model.setAllIncluded(true) }
+                            Button("Tout décocher") { model.setAllIncluded(false) }
+                            Divider()
+                            Button("Vider la liste", role: .destructive) { model.clear() }
+                        } label: {
+                            Image(systemName: "ellipsis.circle")
+                        }
+                        .menuStyle(.borderlessButton)
+                        .menuIndicator(.hidden)
+                        .fixedSize()
+                    }
                 }
             }
         }
         .listStyle(.sidebar)
         .safeAreaInset(edge: .bottom) {
-            Label("Aucun accès réseau", systemImage: "lock")
+            Label("Tout reste sur ce Mac", systemImage: "lock")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
         }
-    }
-}
-
-struct VerdictCount: View {
-    let verdict: Verdict
-    let count: Int
-
-    var body: some View {
-        HStack(spacing: 10) {
-            RoundedRectangle(cornerRadius: 2).fill(verdict.color).frame(width: 10, height: 10)
-            Text(verdict.label)
-            Spacer()
-            Text("\(count)").foregroundStyle(.secondary).monospacedDigit()
-        }
-        .selectionDisabled()
     }
 }
 
@@ -143,19 +181,27 @@ struct FileRow: View {
             Toggle("", isOn: $item.include)
                 .toggleStyle(.checkbox)
                 .labelsHidden()
-                .disabled(item.report == nil || !(model.mode == .all || item.report!.needsTargetedClean))
+                .disabled(item.report == nil || item.output != nil || !(model.mode == .all || item.report!.needsTargetedClean))
                 .help("Inclure dans le nettoyage")
             Thumbnail(url: item.url, size: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name).lineLimit(1).truncationMode(.middle)
-                if let report = item.report {
-                    Text(report.verdict.label).font(.caption).foregroundStyle(report.verdict.color)
-                } else if item.error != nil {
-                    Text("Illisible").font(.caption).foregroundStyle(.secondary)
-                } else {
-                    Text("Analyse…").font(.caption).foregroundStyle(.secondary)
-                }
+                status.font(.caption).lineLimit(1)
             }
+        }
+    }
+
+    @ViewBuilder private var status: some View {
+        if item.output != nil {
+            Label("Copie nettoyée", systemImage: "checkmark.circle.fill").foregroundStyle(Verdict.clean.color)
+        } else if let cause = item.mainCause {
+            Text(cause.short).foregroundStyle(cause.level.color)
+        } else if item.report != nil {
+            Text("Aucune mention d'IA").foregroundStyle(Verdict.clean.color)
+        } else if item.error != nil {
+            Text("Illisible").foregroundStyle(.secondary)
+        } else {
+            Text("Analyse…").foregroundStyle(.secondary)
         }
     }
 }
@@ -163,6 +209,7 @@ struct FileRow: View {
 struct Thumbnail: View {
     let url: URL
     let size: CGFloat
+    var aspect: CGFloat = 1.5
     @State private var image: NSImage?
 
     var body: some View {
@@ -174,29 +221,34 @@ struct Thumbnail: View {
             }
         }
         .task(id: url) {
-            image = await Task.detached(priority: .utility) { Thumbnails.image(for: url, maxPixels: 120) }.value
+            image = await Task.detached(priority: .utility) { Thumbnails.image(for: url, maxPixels: 240) }.value
         }
-        .frame(width: size * 1.5, height: size)
+        .frame(width: size * aspect, height: size)
         .clipShape(RoundedRectangle(cornerRadius: 3))
     }
 }
 
 struct EmptyState: View {
+    @Environment(AppModel.self) private var model
+
     var body: some View {
         VStack(spacing: 14) {
             Image(systemName: "photo.on.rectangle.angled")
                 .font(.system(size: 44, weight: .light))
                 .foregroundStyle(.secondary)
-            Text("Glissez des photos ou un dossier ici")
+            Text("Glissez vos photos ou un dossier ici")
                 .font(.title2.weight(.semibold))
-            Text("JPEG, PNG, WebP, HEIC · Tout reste sur ce Mac")
-                .foregroundStyle(.secondary)
-            Text(Explain.watermark)
-                .font(.callout)
-                .foregroundStyle(.secondary)
+            Text("provenote cherche pourquoi Instagram peut les étiqueter « Info IA », puis écrit des copies sans cette mention. Vos originaux ne changent pas.")
                 .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
                 .frame(maxWidth: 460)
-                .padding(.top, 10)
+            Button("Choisir des photos…") { model.openPanel() }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .padding(.top, 6)
+            Text("JPEG, PNG, WebP, HEIC · Rien ne quitte ce Mac")
+                .font(.callout)
+                .foregroundStyle(.tertiary)
         }
         .padding(40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

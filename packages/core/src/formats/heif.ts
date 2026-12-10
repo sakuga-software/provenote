@@ -1,3 +1,4 @@
+import { creditsFromXmp } from "../credits";
 import { analyzeC2pa } from "../c2pa";
 import { ParseError, ascii, latin1, startsWith, u16be, u32be, u64be, utf8 } from "../bytes";
 import { analyzeExif, blankExifRanges, emptyTiff, targetedExifRanges } from "../exif";
@@ -197,7 +198,7 @@ function audit(bytes: Uint8Array) {
       const location = `élément XMP #${item.id}`;
       findings.push(...analyzeXmp(xml, location));
       if (/<rdf:Description/.test(xml))
-        findings.push({ kind: "xmp", severity: "info", generative: false, location, title: "Paquet XMP", detail: `${xml.length} caractères`, removedBy: ["all"] });
+        findings.push({ kind: "xmp", severity: "info", generative: false, location, title: "Paquet XMP", detail: `${xml.length} caractères`, removedBy: ["all"], credits: creditsFromXmp(xml) });
     }
   }
   const layout: Block[] = parsed.boxes.map((b) => {

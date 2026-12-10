@@ -1,10 +1,18 @@
-import type { Finding, FindingKind, Severity, Verdict } from "@provenote/core";
+import type { CauseLevel, Finding, FindingKind, Severity, Verdict } from "@provenote/core";
 
 export const VERDICT: Record<Verdict, { label: string; tone: "ok" | "warn" | "danger" }> = {
-  clean: { label: "Aucune trace IA", tone: "ok" },
-  provenance: { label: "Traces de provenance", tone: "warn" },
-  "ai-label": { label: "Signal d'étiquette IA", tone: "danger" },
-  generative: { label: "Marqueur IA génératif", tone: "danger" },
+  clean: { label: "Aucune mention d'IA", tone: "ok" },
+  provenance: { label: "Historique de retouche", tone: "warn" },
+  "ai-label": { label: "Mention IA possible", tone: "danger" },
+  generative: { label: "Mention IA, lue par Instagram", tone: "danger" },
+};
+
+export const MODE_LABEL = { targeted: "Mention IA seulement", all: "Toutes les infos" } as const;
+
+export const LEVEL: Record<CauseLevel, { label: string; tone: "danger" | "warn" }> = {
+  generative: { label: "Déclenche l'étiquette", tone: "danger" },
+  label: { label: "Peut déclencher l'étiquette", tone: "danger" },
+  provenance: { label: "Ne devrait pas déclencher l'étiquette", tone: "warn" },
 };
 
 export const EFFECT: Record<Severity, { label: string; tone: "danger" | "warn" | "info" }> = {

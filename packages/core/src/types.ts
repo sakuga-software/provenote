@@ -37,6 +37,51 @@ export interface Finding {
   /** The tool that wrote the data, if the data names it. */
   tool?: string;
   removedBy: CleanMode[];
+  /** Copyright and author that this block of metadata names. */
+  credits?: Credits;
+  /** Facts that a C2PA manifest declares. Only on `c2pa-manifest` findings. */
+  c2pa?: C2paFacts;
+}
+
+export interface Credits {
+  copyright?: string;
+  author?: string;
+}
+
+export interface C2paFacts {
+  apps: string[];
+  tools: string[];
+  sourceTypes: string[];
+  /** The manifest says that a generative AI tool changed pixels. */
+  genai: boolean;
+  /** Lightroom or Camera Raw Remove tool, with generative AI. */
+  removeWithGenai: boolean;
+  /** Dates of the actions, ISO 8601. */
+  dates: string[];
+}
+
+/**
+ * - `generative`: the file declares a real generative AI edit or creation.
+ * - `label`: a signal that can show an AI label, without a clear generative claim.
+ * - `provenance`: provenance data that does not claim AI.
+ */
+export type CauseLevel = "generative" | "label" | "provenance";
+
+/** A cause of the AI label, in plain words. Findings give the technical detail. */
+export interface Cause {
+  /** The same id on two files means the same cause. The apps group files by this id. */
+  id: string;
+  level: CauseLevel;
+  /** Short title for a list row. */
+  short: string;
+  title: string;
+  explanation: string;
+  /** What to do in the editing software so that the next export has no marker. */
+  fix?: string;
+  /** Facts from this file, for example the app and the date. */
+  evidence: string[];
+  /** Indexes in `AuditReport.findings`. */
+  findings: number[];
 }
 
 export type BlockRole = "structure" | "metadata" | "image";
@@ -50,6 +95,12 @@ export interface Block {
   location?: string;
   /** Targeted mode changes or removes data in this block. */
   flagged?: boolean;
+  /** Plain name of the block. */
+  title?: string;
+  /** What the block contains, in plain words. */
+  about?: string;
+  /** Indexes in `AuditReport.findings` of the findings in this block. */
+  findings?: number[];
 }
 
 export type Verdict = "clean" | "provenance" | "ai-label" | "generative";
@@ -61,6 +112,9 @@ export interface AuditReport {
   imageDigest: string;
   warnings: string[];
   layout: Block[];
+  causes: Cause[];
+  /** The copyright and author that the file names. Targeted mode keeps them. */
+  credits: Credits;
 }
 
 export interface CleanResult {
