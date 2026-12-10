@@ -3,11 +3,13 @@
   "version": "0.1.0",
   "type": "module",
   "main": "src/index.ts",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "build": "esbuild src/jsc.ts --bundle --format=iife --global-name=Provenote --target=es2020 --outfile=dist/provenote-core.js"
+    "build": "esbuild src/jsc.ts --bundle --format=iife --global-name=Provenote --target=es2020 --footer:js=\"globalThis.Provenote = Provenote;\" --outfile=dist/provenote-core.js"
   },
   "devDependencies": {
     "esbuild": "^0.25.0",

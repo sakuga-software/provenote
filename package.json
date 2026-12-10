@@ -4,8 +4,8 @@
   "type": "module",
   "packageManager": "pnpm@10.20.0",
   "scripts": {
-    "test": "pnpm -r test",
-    "build": "pnpm -r build",
+    "test": "pnpm --filter @provenote/core test",
+    "build": "pnpm --filter @provenote/core build && pnpm --filter @provenote/web build",
     "typecheck": "pnpm -r typecheck"
   }
 }

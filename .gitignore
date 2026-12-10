@@ -5,3 +5,4 @@ dist
 .build
 DerivedData
 apps/macos/Provenote/Resources/provenote-core.js
+apps/macos/build

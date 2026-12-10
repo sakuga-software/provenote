@@ -1,0 +1,77 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    var model: AppModel?
+    private var pending: [URL] = []
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        if let model { model.add(urls) } else { pending.append(contentsOf: urls) }
+    }
+
+    func attach(_ model: AppModel) {
+        self.model = model
+        if !pending.isEmpty {
+            model.add(pending)
+            pending.removeAll()
+        }
+    }
+}
+
+@main
+struct ProvenoteApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @State private var model = AppModel()
+
+    var body: some Scene {
+        Window("provenote", id: "main") {
+            ContentView()
+                .environment(model)
+                .frame(minWidth: 980, minHeight: 620)
+                .onAppear { delegate.attach(model) }
+        }
+        .commands {
+            CommandGroup(replacing: .newItem) {
+                Button("Ouvrir des images…") { openPanel() }
+                    .keyboardShortcut("o")
+            }
+        }
+
+        Settings {
+            SettingsView()
+                .environment(model)
+        }
+    }
+
+    private func openPanel() {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = true
+        panel.allowedContentTypes = [.jpeg, .png, .webP, .heic, .heif]
+        if panel.runModal() == .OK { model.add(panel.urls) }
+    }
+}
+
+struct SettingsView: View {
+    @Environment(AppModel.self) private var model
+    @AppStorage("removeSoftware") private var removeSoftware = true
+
+    var body: some View {
+        Form {
+            Section("Mode Ciblé") {
+                Toggle("Effacer aussi le nom du logiciel d'export", isOn: $removeSoftware)
+                Text("Un cas signalé associe le seul champ EXIF Software à l'étiquette IA d'Instagram. Ce n'est pas confirmé.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            Section("Copies") {
+                Text("provenote écrit chaque copie à côté de l'original, avec le suffixe « -provenote ». L'original ne change jamais.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 460)
+        .padding(.vertical, 8)
+    }
+}
