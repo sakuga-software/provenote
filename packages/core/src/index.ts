@@ -4,9 +4,12 @@ import { heif } from "./formats/heif";
 import { jpeg } from "./formats/jpeg";
 import { png } from "./formats/png";
 import { webp } from "./formats/webp";
+import { describe } from "./blocks";
+import { causesOf } from "./causes";
+import { mergeCredits } from "./credits";
 import type { AuditReport, CleanMode, CleanResult, Finding, Verdict } from "./types";
 
-export type { Block, BlockRole, AuditReport, CleanMode, CleanResult, Finding, Format, Severity, Verdict, FindingKind } from "./types";
+export type { Block, BlockRole, AuditReport, C2paFacts, Cause, Credits, CauseLevel, CleanMode, CleanResult, Finding, Format, Severity, Verdict, FindingKind } from "./types";
 export type { CleanOptions } from "./formats/handler";
 export { ParseError } from "./bytes";
 export { SOURCE_TYPE_LABELS } from "./sources";
@@ -48,10 +51,12 @@ export function audit(bytes: Uint8Array, options: CleanOptions = DEFAULT_OPTIONS
   const result = { ...raw, findings: applyOptions(raw.findings, options) };
   const layout = result.layout.map((block) => {
     const location = block.location;
-    const flagged = location !== undefined && result.findings.some((f) => f.location.startsWith(location) && f.removedBy.includes("targeted"));
-    return flagged ? { ...block, flagged } : block;
+    const findings = location === undefined ? [] : result.findings.flatMap((f, i) => (f.location.startsWith(location) ? [i] : []));
+    const flagged = findings.some((i) => result.findings[i]!.removedBy.includes("targeted"));
+    const [title, about] = describe(block);
+    return { ...block, title, about, ...(findings.length ? { findings } : {}), ...(flagged ? { flagged } : {}) };
   });
-  return { format: handler.format, verdict: verdictOf(result.findings), ...result, layout };
+  return { format: handler.format, verdict: verdictOf(result.findings), ...result, layout, causes: causesOf(result.findings), credits: mergeCredits(result.findings.map((f) => f.credits)) };
 }
 
 function key(f: Finding): string {

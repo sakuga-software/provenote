@@ -32,7 +32,7 @@ struct ProvenoteApp: App {
         }
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("Ouvrir des images…") { openPanel() }
+                Button("Ouvrir des photos…") { openPanel() }
                     .keyboardShortcut("o")
             }
         }
@@ -43,13 +43,7 @@ struct ProvenoteApp: App {
         }
     }
 
-    private func openPanel() {
-        let panel = NSOpenPanel()
-        panel.allowsMultipleSelection = true
-        panel.canChooseDirectories = true
-        panel.allowedContentTypes = [.jpeg, .png, .webP, .heic, .heif]
-        if panel.runModal() == .OK { model.add(panel.urls) }
-    }
+    private func openPanel() { model.openPanel() }
 }
 
 struct SettingsView: View {
@@ -58,14 +52,16 @@ struct SettingsView: View {
     var body: some View {
         @Bindable var model = model
         Form {
-            Section("Mode Ciblé") {
+            Section("Mode « Mention IA seulement »") {
                 Toggle("Effacer aussi le nom du logiciel d'export", isOn: $model.removeSoftware)
                 Text("Un cas signalé associe le seul champ EXIF Software à l'étiquette IA d'Instagram. Ce n'est pas confirmé.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
             Section("Copies") {
-                Text("provenote écrit chaque copie à côté de l'original, avec le suffixe « -provenote ». L'original ne change jamais.")
+                LabeledContent("Emplacement") { ExportFolderMenu() }
+                Toggle("Afficher les copies dans le Finder à la fin", isOn: $model.revealAfterClean)
+                Text("L'original ne change jamais.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }

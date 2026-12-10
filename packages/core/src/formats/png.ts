@@ -1,3 +1,4 @@
+import { creditsFromXmp } from "../credits";
 import { analyzeC2pa } from "../c2pa";
 import { ParseError, ascii, be32, concat, latin1, startsWith, u32be, utf8 } from "../bytes";
 import { analyzeExif, blankExifRanges, orientationOnlyTiff, parseExif, targetedExifRanges } from "../exif";
@@ -91,7 +92,7 @@ function audit(bytes: Uint8Array) {
       const where = `${location} « ${t.keyword} »`;
       if (isXmp(t) && t.text !== null) {
         findings.push(...analyzeXmp(t.text, where));
-        findings.push({ kind: "xmp", severity: "info", generative: false, location: where, title: "Paquet XMP", detail: `${t.text.length} caractères`, removedBy: ["all"] });
+        findings.push({ kind: "xmp", severity: "info", generative: false, location: where, title: "Paquet XMP", detail: `${t.text.length} caractères`, removedBy: ["all"], credits: creditsFromXmp(t.text) });
       } else if (isAiText(t)) {
         findings.push({
           kind: "ai-generator-text",

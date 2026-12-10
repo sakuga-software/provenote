@@ -1,3 +1,4 @@
+import { creditsFromXmp } from "../credits";
 import { analyzeC2pa } from "../c2pa";
 import { ParseError, ascii, concat, latin1, le32, startsWith, u32le, utf8 } from "../bytes";
 import { analyzeExif, blankExifRanges, orientationOnlyTiff, parseExif, targetedExifRanges } from "../exif";
@@ -61,7 +62,7 @@ function audit(bytes: Uint8Array) {
     else if (c.type === "XMP ") {
       const xml = utf8(c.data);
       findings.push(...analyzeXmp(xml, location));
-      findings.push({ kind: "xmp", severity: "info", generative: false, location, title: "Paquet XMP", detail: `${xml.length} caractères`, removedBy: ["all"] });
+      findings.push({ kind: "xmp", severity: "info", generative: false, location, title: "Paquet XMP", detail: `${xml.length} caractères`, removedBy: ["all"], credits: creditsFromXmp(xml) });
     }
   }
   return { findings, imageDigest: hash.hex(), warnings: [], layout };

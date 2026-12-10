@@ -5,50 +5,45 @@ struct PreviewPane: View {
     @State private var preview: NSImage?
 
     var body: some View {
-        VStack(spacing: 0) {
+        VSplitView {
             ZStack {
                 Color(light: 0xE2E2E0, dark: 0x161617)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 if let image = preview {
                     Image(nsImage: image)
                         .resizable()
                         .aspectRatio(contentMode: .fit)
                         .shadow(color: .black.opacity(0.22), radius: 9, y: 6)
-                        .padding(28)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .padding(24)
                 }
             }
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 10) {
+            .frame(maxWidth: .infinity, minHeight: 180, maxHeight: .infinity)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    header
+                    if let output = item.output, let url = item.outputURL {
+                        ProofView(output: output, url: url)
+                    }
                     if let report = item.report {
-                        Label(report.verdict.label, systemImage: report.verdict.symbol)
-                            .font(.callout.weight(.semibold))
-                            .foregroundStyle(report.verdict.color)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(report.verdict.color.opacity(0.14), in: RoundedRectangle(cornerRadius: 6))
-                            .fixedSize()
+                        if report.causes.isEmpty {
+                            Label("Aucune mention d'IA dans ce fichier.", systemImage: "checkmark.seal.fill")
+                                .foregroundStyle(Verdict.clean.color)
+                        }
+                        ForEach(report.causes) { cause in CauseCard(cause: cause) }
+                        if item.isGenerative && item.output == nil {
+                            Toggle("Retirer la mention quand même pour cette photo", isOn: $item.acknowledged)
+                                .toggleStyle(.checkbox)
+                        }
+                        CreditsLine(report: report)
+                        FileMapView(report: report)
                     }
-                    Text(item.name).font(.headline)
-                    if let tool = item.report?.findings.compactMap(\.tool).first {
-                        Text(tool).foregroundStyle(.secondary).lineLimit(1)
+                    if let error = item.error {
+                        Text(error).foregroundStyle(.secondary)
                     }
-                    Spacer()
                 }
-                if let report = item.report {
-                    FileMapView(layout: report.layout)
-                }
-                if item.isGenerative {
-                    GenerativeNotice(item: item)
-                }
-                if let output = item.output, let url = item.outputURL {
-                    ProofView(output: output, url: url)
-                }
-                if let error = item.error {
-                    Text(error).foregroundStyle(.secondary)
-                }
+                .padding(20)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(20)
+            .frame(minHeight: 220)
             .background(.background)
         }
         .task(id: item.url) {
@@ -57,101 +52,94 @@ struct PreviewPane: View {
             preview = await Task.detached(priority: .userInitiated) { Thumbnails.image(for: url, maxPixels: 2048) }.value
         }
     }
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            if let report = item.report {
+                Label(report.verdict.label, systemImage: report.verdict.symbol)
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(report.verdict.color)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(report.verdict.color.opacity(0.14), in: RoundedRectangle(cornerRadius: 6))
+                    .fixedSize()
+            }
+            Text(item.name).font(.headline).lineLimit(1)
+            Spacer()
+        }
+    }
 }
 
-struct GenerativeNotice: View {
-    @Bindable var item: FileItem
-
-    private var isGenerator: Bool { item.report?.findings.contains { $0.kind == "ai-generator-text" } ?? false }
-
-    private var advice: String? {
-        item.report?.findings.lazy
-            .flatMap { $0.detail.split(separator: "\n") }
-            .first { $0.hasPrefix("Lightroom :") }
-            .map(String.init)
-    }
+struct CauseCard: View {
+    let cause: Cause
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let advice {
-                Text(advice)
+        VStack(alignment: .leading, spacing: 6) {
+            Label(cause.title, systemImage: cause.level.symbol)
+                .font(.headline)
+                .foregroundStyle(cause.level.color)
+            Text(cause.explanation)
+            if let fix = cause.fix {
+                Text("**La vraie solution :** \(fix)").font(.callout)
             }
-            Text(isGenerator
-                 ? "**Cette image vient d'un générateur.** provenote peut retirer les paramètres, mais l'image reste une création IA. Si vous la publiez, dites-le."
-                 : "**Ce marqueur décrit une vraie retouche générative.** Retirer la déclaration ne retire pas la retouche. À vous de juger si elle change le sens de la photo.")
-            Toggle("Je comprends, inclure quand même", isOn: $item.acknowledged)
-                .toggleStyle(.checkbox)
+            if !cause.evidence.isEmpty { FlowChips(texts: cause.evidence) }
         }
-        .font(.callout)
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(light: 0xF4F1EC, dark: 0x2A2A2D), in: RoundedRectangle(cornerRadius: 8))
+        .background(cause.level.color.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
+    }
+}
+
+struct CreditsLine: View {
+    let report: AuditReport
+
+    var body: some View {
+        let credits = report.credits
+        Label {
+            if let copyright = credits.copyright ?? credits.author {
+                Text("**Copyright gardé :** \(copyright)")
+            } else {
+                Text("**Aucun copyright dans ce fichier.** Vous pouvez l'ajouter dans Lightroom, panneau Métadonnées, avant l'export.")
+            }
+        } icon: {
+            Image(systemName: "c.circle")
+        }
+        .font(.callout)
+        .foregroundStyle(.secondary)
     }
 }
 
 struct ProofView: View {
     let output: CleanOutput
     let url: URL
+    @State private var showHashes = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Label(output.imageDataIdentical ? "Pixels identiques : même empreinte des données image" : "Les données image ont changé",
+            Label(output.imageDataIdentical
+                  ? "Copie prête : la photo est identique à l'octet près, sans perte de qualité"
+                  : "Attention : les données de l'image ont changé",
                   systemImage: output.imageDataIdentical ? "checkmark.seal.fill" : "xmark.octagon")
                 .foregroundStyle(output.imageDataIdentical ? Verdict.clean.color : Verdict.generative.color)
                 .font(.callout.weight(.semibold))
-            Text(output.after.imageDigest).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
             HStack {
-                Text("\(output.removed.count) retiré\(output.removed.count > 1 ? "s" : "") · \(output.kept.count) gardé\(output.kept.count > 1 ? "s" : "")")
-                    .font(.caption)
+                Text(url.path(percentEncoded: false)).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                 Spacer()
-                Button("Afficher la copie") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                Button("Afficher dans le Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
                     .controlSize(.small)
             }
+            DisclosureGroup("Preuve technique", isExpanded: $showHashes) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Empreinte SHA-256 des pixels, avant et après :").font(.caption)
+                    Text(output.before.imageDigest).font(.caption2.monospaced()).textSelection(.enabled)
+                    Text(output.after.imageDigest).font(.caption2.monospaced()).textSelection(.enabled)
+                }
+                .foregroundStyle(.secondary)
+            }
+            .font(.caption)
         }
         .padding(12)
         .background(Verdict.clean.color.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
-    }
-}
-
-struct FileMapView: View {
-    let layout: [Block]
-
-    var body: some View {
-        let total = max(1, layout.reduce(0) { $0 + $1.size })
-        GeometryReader { geometry in
-            let weights = layout.map { weight($0, total: total) }
-            let sum = weights.reduce(0, +)
-            HStack(spacing: 3) {
-                ForEach(Array(layout.enumerated()), id: \.offset) { index, block in
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(block.label)
-                        Text(formatSize(block.size)).opacity(0.7)
-                    }
-                    .font(.system(size: 10, design: .monospaced))
-                    .lineLimit(1)
-                    .padding(5)
-                    .frame(width: (geometry.size.width - CGFloat(layout.count - 1) * 3) * weights[index] / sum, height: 40, alignment: .topLeading)
-                    .foregroundStyle(block.flagged == true || block.role == "image" ? .white : .primary)
-                    .background(fill(block), in: RoundedRectangle(cornerRadius: 3))
-                    .help("\(block.label) · \(formatSize(block.size))")
-                }
-            }
-        }
-        .frame(height: 40)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Carte du fichier")
-    }
-
-    private func weight(_ block: Block, total: Int) -> CGFloat {
-        let base = max(0.6, log10(Double(block.size) + 1))
-        return CGFloat(block.role == "image" ? base + 2 + 6 * Double(block.size) / Double(total) : base)
-    }
-
-    private func fill(_ block: Block) -> Color {
-        if block.flagged == true { return Verdict.generative.color }
-        if block.role == "image" { return Color(light: 0x2B2D30, dark: 0x4A4F4A) }
-        if block.role == "metadata" { return Color(light: 0xC9CAC6, dark: 0x45454A) }
-        return Color(light: 0xDDDDD9, dark: 0x38383B)
     }
 }
 
@@ -162,13 +150,10 @@ struct Inspector: View {
     var body: some View {
         List {
             if let report = item.report {
-                Section {
+                Section("Détails techniques · \(report.findings.count) élément\(report.findings.count > 1 ? "s" : "")") {
                     ForEach(Array(report.findings.enumerated()), id: \.offset) { _, finding in
                         FindingRow(finding: finding, mode: model.mode)
                     }
-                } header: {
-                    let triggers = report.findings.filter { $0.severity == .aiLabel }.count
-                    Text("Constat · \(report.findings.count) élément\(report.findings.count > 1 ? "s" : "")\(triggers > 0 ? " · \(triggers) déclenche\(triggers > 1 ? "nt" : "") l'étiquette" : "")")
                 }
                 ForEach(report.warnings, id: \.self) { warning in
                     Label(warning, systemImage: "info.circle").font(.callout)
@@ -206,7 +191,7 @@ struct FindingRow: View {
                 Text(finding.detail).font(.caption.monospaced()).lineLimit(14).textSelection(.enabled)
             }
             Text(Explain.byKind[finding.kind] ?? "").font(.callout)
-            Text(finding.removedBy.contains(mode) ? "Retiré en mode \(mode.label)" : "Gardé en mode \(mode.label)")
+            Text(finding.removedBy.contains(mode) ? "Retiré en mode « \(mode.label) »" : "Gardé en mode « \(mode.label) »")
                 .font(.caption.weight(.medium))
                 .foregroundStyle(finding.removedBy.contains(mode) ? .primary : .secondary)
         }

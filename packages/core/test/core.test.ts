@@ -178,3 +178,39 @@ describe("Lightroom Remove tool with generative AI", () => {
     expect(result.imageDataIdentical).toBe(true);
   });
 });
+
+describe("causes in plain words", () => {
+  it("names the Lightroom Remove tool once, with a fix", () => {
+    const causes = audit(fixture("lightroom-remove.jpg")).causes;
+    expect(causes.map((c) => c.id)).toEqual(["lightroom-remove-genai"]);
+    expect(causes[0]!.fix).toContain("Lightroom");
+    expect(causes[0]!.evidence).toContain("Écrit par Lightroom Classic");
+  });
+
+  it("explains a generator file and a plain Content Credentials file", () => {
+    expect(audit(fixture("sd.png")).causes.map((c) => c.id)).toContain("generator-parameters");
+    const adobe = audit(fixture("adobe-20220124-CA.jpg")).causes;
+    expect(adobe.map((c) => c.level)).not.toContain("generative");
+  });
+
+  it("gives no cause for a clean file, and describes every block", () => {
+    const report = audit(fixture("base.jpg"));
+    expect(report.causes).toEqual([]);
+    for (const block of report.layout) expect(block.title && block.about).toBeTruthy();
+  });
+
+  it("links the C2PA block to its finding", () => {
+    const report = audit(fixture("full.jpg"));
+    const c2pa = report.layout.find((b) => b.label === "C2PA")!;
+    expect(c2pa.findings!.map((i) => report.findings[i]!.kind)).toContain("c2pa-manifest");
+    expect(report.causes[0]!.level).toBe("generative");
+  });
+});
+
+describe("credits", () => {
+  it("reads the copyright that targeted mode keeps", () => {
+    const report = audit(fixture("full.jpg"));
+    expect(report.credits.copyright).toBeTruthy();
+    expect(clean(fixture("full.jpg"), "targeted").after.credits.copyright).toBe(report.credits.copyright);
+  });
+});

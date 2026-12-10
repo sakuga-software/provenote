@@ -3,10 +3,10 @@ import SwiftUI
 extension Verdict {
     var label: String {
         switch self {
-        case .clean: return "Aucune trace IA"
-        case .provenance: return "Traces de provenance"
-        case .aiLabel: return "Signal d'étiquette IA"
-        case .generative: return "Marqueur IA génératif"
+        case .clean: return "Aucune mention d'IA"
+        case .provenance: return "Historique de retouche"
+        case .aiLabel: return "Mention IA possible"
+        case .generative: return "Mention IA, lue par Instagram"
         }
     }
 
@@ -82,4 +82,28 @@ extension Color {
 
 func formatSize(_ bytes: Int) -> String {
     ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+}
+
+extension CauseLevel {
+    var color: Color {
+        switch self {
+        case .generative, .label: return Verdict.generative.color
+        case .provenance: return Verdict.provenance.color
+        }
+    }
+
+    var label: String {
+        switch self {
+        case .generative: return "Déclenche l'étiquette"
+        case .label: return "Peut déclencher l'étiquette"
+        case .provenance: return "Ne devrait pas déclencher l'étiquette"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .generative, .label: return "exclamationmark.triangle.fill"
+        case .provenance: return "info.circle.fill"
+        }
+    }
 }

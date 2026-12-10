@@ -1,3 +1,4 @@
+import { creditsFromIim, creditsFromXmp } from "../credits";
 import { analyzeC2pa } from "../c2pa";
 import { ParseError, be16, concat, indexOf, latin1, startsWith, u16be, u32be, utf8 } from "../bytes";
 import { analyzeExif, blankExifRanges, orientationOnlyTiff, parseExif, targetedExifRanges } from "../exif";
@@ -175,6 +176,7 @@ function audit(bytes: Uint8Array) {
           title: "Ressources Photoshop / IPTC-IIM",
           detail: `${p.length} octets`,
           removedBy: ["all"],
+          credits: creditsFromIim(p),
         });
         break;
       case "comment": {
@@ -246,6 +248,7 @@ function xmpSummary(xml: string, location: string): Finding {
     title: "Paquet XMP",
     detail: `${xml.length} caractères (titre, mots-clés, droits, réglages)`,
     removedBy: ["all"],
+    credits: creditsFromXmp(xml),
   };
 }
 

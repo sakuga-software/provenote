@@ -33,7 +33,8 @@ function cborValuesAfter(bytes: Uint8Array, key: string): string[] {
   needle.set(encoded, 1);
   const out: string[] = [];
   for (let i = indexOf(bytes, needle); i >= 0; i = indexOf(bytes, needle, i + 1)) {
-    const value = cborTextAt(bytes, i + needle.length);
+    const at = i + needle.length;
+    const value = cborTextAt(bytes, bytes[at] === 0xc0 ? at + 1 : at);
     if (value) out.push(value);
   }
   return out;
@@ -54,13 +55,15 @@ export function analyzeC2pa(store: Uint8Array, location: string): Finding {
   const generative = genaiHint || sourceTypes.some((s) => GENERATIVE_SOURCE_TYPES.has(s));
   const possible = sourceTypes.some((s) => POSSIBLY_GENERATIVE_SOURCE_TYPES.has(s));
   const tool = generators.length ? generators.join(", ") : agents[0];
+  const removeWithGenai = /Remove Object/.test(agents.join(" ")) && /uses genai/i.test(text);
+  const dates = [...new Set(cborValuesAfter(store, "when").filter((d) => /^\d{4}-\d{2}-\d{2}/.test(d)))].sort();
 
   const lines: string[] = [];
   if (sourceTypes.length) lines.push(`Type de source : ${sourceTypes.map((s) => `${s} (${SOURCE_TYPE_LABELS[s] ?? "inconnu"})`).join(", ")}`);
   if (actions.length) lines.push(`Actions : ${actions.join(", ")}`);
   if (generators.length) lines.push(`Applications : ${generators.join(", ")}`);
   if (agents.length) lines.push(`Outils : ${agents.join(", ")}`);
-  if (/Remove Object/.test(agents.join(" ")) && /uses genai/i.test(text)) {
+  if (removeWithGenai) {
     lines.push(
       "Lightroom : l'outil Supprimer a servi en mode IA générative (Adobe Remove Object, « Uses GenAI »). Une zone de l'image a été recomposée par IA. Refaites cette retouche sans l'option d'IA générative, puis réexportez : le fichier n'aura plus ce marqueur.",
     );
@@ -76,5 +79,6 @@ export function analyzeC2pa(store: Uint8Array, location: string): Finding {
     detail: lines.join("\n"),
     ...(tool ? { tool } : {}),
     removedBy: ["targeted", "all"],
+    c2pa: { apps: generators, tools: agents, sourceTypes, genai: generative, removeWithGenai, dates },
   };
 }
