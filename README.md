@@ -1,95 +1,122 @@
+<img src="design/icon.svg" width="112" alt="" align="right">
+
 # provenote
 
-**Vos photos sont étiquetées « IA » sur Instagram alors qu'elles n'en contiennent pas ? provenote montre pourquoi, et peut retirer la cause d'une copie sans toucher un seul pixel.**
+**Vos vraies photos sont étiquetées « Info IA » sur Instagram ? provenote vous dit pourquoi, en clair, et écrit des copies sans cette mention. Les pixels restent identiques à l'octet près.**
 
-Gratuit, open source (MIT), 100 % local. Une app web et une app macOS native, sur un même moteur.
+Gratuit, open source (MIT), 100 % local. Une app macOS native et une app web, sur un même moteur.
 
-![Audit dans l'app web](docs/web-audit.png)
+[![Dernière version](https://img.shields.io/github/v/release/sakuga-software/provenote?label=t%C3%A9l%C3%A9charger)](https://github.com/sakuga-software/provenote/releases/latest)
+[![CI](https://github.com/sakuga-software/provenote/actions/workflows/ci.yml/badge.svg)](https://github.com/sakuga-software/provenote/actions/workflows/ci.yml)
+[![Licence MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
-![App macOS](docs/macos.png)
+![provenote : analyse de 8 photos, causes en clair, carte du fichier, nettoyage du lot en un clic](docs/demo.gif)
 
-## Ce que fait provenote
+<sub>Démo de l'app web sur 8 photos Unsplash. Les mentions d'IA ont été ajoutées pour la démo : voir [Crédits](#crédits).</sub>
 
-1. **Audit.** Il lit les métadonnées d'une image et liste ce qu'il trouve, avec l'emplacement exact dans le fichier, le logiciel qui l'a écrit et l'effet connu sur les plateformes :
-   - Content Credentials (manifeste **C2PA**), dans tous ses emplacements : segments APP11/JUMBF du JPEG, bloc `caBX` du PNG, bloc `C2PA` du WebP, boîte `uuid` du HEIC ;
-   - **IPTC `DigitalSourceType`** (`trainedAlgorithmicMedia`, `compositeWithTrainedAlgorithmicMedia`…) et les champs IPTC 2025 sur l'IA ;
-   - lien `dcterms:provenance` vers un manifeste distant, historique XMP, réglages Lightroom qui citent un outil génératif ;
-   - paramètres de générateurs (Stable Diffusion `parameters`, ComfyUI `prompt` / `workflow`…) ;
-   - nom du logiciel d'export (EXIF `Software`, `xmp:CreatorTool`).
-2. **Nettoyage sans perte**, toujours sur une copie :
-   - **Ciblé** (par défaut) retire seulement les marqueurs de provenance et d'IA. Il garde le profil ICC, l'orientation, le copyright, l'auteur et l'EXIF de l'appareil.
-   - **Tout supprimer** retire toutes les métadonnées, sauf le profil ICC et l'orientation.
-3. **Preuve.** provenote calcule l'empreinte SHA-256 des données image avant et après. Elles sont identiques : aucune recompression.
+## En trois étapes
 
-Formats : JPEG, PNG, WebP, HEIC/HEIF.
+1. **Comprendre.** Déposez vos photos ou un dossier. provenote les regroupe par cause, avec des phrases simples : « L'outil Supprimer de Lightroom a utilisé l'IA générative », sur quelles photos, quand, avec quel logiciel, et **la vraie solution** pour que l'export suivant n'ait plus la mention.
+2. **Nettoyer le lot.** Un bouton, une seule confirmation pour tout le lot. Les copies vont dans un dossier `provenote` à côté des photos (ou le dossier de votre choix). Les originaux ne changent jamais.
+3. **Vérifier.** Pour chaque copie, provenote compare l'empreinte SHA-256 des pixels avant et après : elles sont identiques, il n'y a aucune recompression. Le copyright et l'auteur restent dans la copie.
+
+La carte du fichier montre chaque partie du fichier. Cliquez sur une partie pour savoir ce qu'elle contient et ce que la copie en garde.
+
+![App macOS : vue d'ensemble groupée par cause](docs/macos.png)
 
 ## Pourquoi Instagram étiquette des photos réelles
 
-Meta dit lire les informations « générées par IA » des standards **C2PA** et **IPTC** ([annonce Meta, 2024](https://about.fb.com/news/2024/02/labeling-ai-generated-images-on-facebook-instagram-and-threads/)). La valeur qui déclenche l'étiquette est en général `compositeWithTrainedAlgorithmicMedia` : « modifié avec de l'IA générative ».
+Meta lit les informations « IA » des standards **C2PA** (Content Credentials) et **IPTC** ([annonce Meta, 2024](https://about.fb.com/news/2024/02/labeling-ai-generated-images-on-facebook-instagram-and-threads/)). La valeur qui déclenche l'étiquette est en général `compositeWithTrainedAlgorithmicMedia` : « modifié avec de l'IA générative ».
 
-**Un cas typique : l'outil Supprimer de Lightroom.** Quand l'outil Supprimer de Lightroom Classic sert en mode IA générative, le manifeste C2PA de l'export contient l'outil `Adobe Remove Object`, la mention « Uses GenAI » et `compositeWithTrainedAlgorithmicMedia`. Une application qui reprend l'image, comme InDesign, peut recopier ce manifeste dans son propre export. La photo est réelle, mais une petite zone a bien été recomposée par IA.
+**Le cas le plus courant : l'outil Supprimer de Lightroom.** S'il sert en mode IA générative, même pour effacer une poussière, Lightroom Classic écrit dans les Content Credentials de l'export l'outil `Adobe Remove Object`, la mention « Uses GenAI » et `compositeWithTrainedAlgorithmicMedia`. Un logiciel qui reprend l'image, comme InDesign, peut recopier cette mention dans son propre export. La photo est réelle, mais une petite zone a bien été recomposée par IA.
 
-**La meilleure correction se fait à la source** : refaites cette retouche sans l'option d'IA générative (avec l'outil de correction classique, par exemple), puis réexportez. Le fichier n'aura alors aucun marqueur à retirer. provenote affiche ce conseil quand il reconnaît ce cas.
+**La meilleure correction se fait à la source** : refaites cette retouche sans l'option d'IA générative, puis réexportez. Le fichier n'aura aucune mention à retirer. provenote reconnaît ce cas et donne ce conseil.
 
 Ce que d'autres rapportent, sans que nous l'ayons vérifié :
 
-- des utilisateurs et un employé d'Adobe indiquent que Lightroom ajoute ce manifeste dès qu'un outil génératif a servi, même si l'option « Content Credentials » est désactivée à l'export ([forum Adobe](https://community.adobe.com/questions-680/c2pa-ai-metadata-persisting-despite-content-credentials-being-disabled-1652317), [autre fil](https://community.adobe.com/questions-675/lrc-now-adding-ai-content-credentials-automatically-on-export-1639701)) ;
-- un utilisateur associe l'étiquette au seul champ EXIF `Software` d'un export Lightroom ([forum Adobe](https://community.adobe.com/questions-680/exif-software-tag-and-ai-marker-1633622)). C'est pourquoi provenote propose aussi d'effacer ce champ. L'option est désactivée par défaut.
+- Lightroom ajouterait cette mention dès qu'un outil génératif a servi, même si l'option « Content Credentials » est désactivée à l'export ([forum Adobe](https://community.adobe.com/questions-680/c2pa-ai-metadata-persisting-despite-content-credentials-being-disabled-1652317), [autre fil](https://community.adobe.com/questions-675/lrc-now-adding-ai-content-credentials-automatically-on-export-1639701)) ;
+- un utilisateur associe l'étiquette au seul champ EXIF `Software` ([forum Adobe](https://community.adobe.com/questions-680/exif-software-tag-and-ai-marker-1633622)). provenote propose donc d'effacer aussi ce champ. L'option est désactivée par défaut.
 
-## Limites, et ce que provenote ne fait pas
+## Installer
 
-- **Il ne retire pas les filigranes invisibles** inscrits dans les pixels (SynthID de Google, TrustMark d'Adobe, Stable Signature de Meta). Il n'essaie pas.
-- **Il ne garantit pas que l'étiquette disparaisse.** Une plateforme peut aussi analyser l'image elle-même.
-- **Il dit la vérité sur le fichier.** Si un marqueur décrit une vraie création ou retouche générative, provenote le signale clairement, et demande une confirmation explicite avant de nettoyer ce fichier. Retirer la déclaration ne retire pas la retouche. Dire qu'une image est générée reste votre responsabilité.
-- Il ne vérifie pas les signatures C2PA : il les détecte et les retire.
+### macOS (14 Sonoma ou plus récent, Intel ou Apple Silicon)
 
-## Confidentialité
+1. Téléchargez `Provenote-x.y.z.dmg` dans la [dernière version](https://github.com/sakuga-software/provenote/releases/latest), ouvrez-le et glissez Provenote dans Applications.
+2. Ouvrez-le une fois : macOS refuse, car l'app n'est pas encore signée par un compte développeur Apple.
+3. Allez dans **Réglages Système → Confidentialité et sécurité**, descendez et cliquez **« Ouvrir quand même »**.
 
-Rien ne quitte votre ordinateur. L'app web fonctionne dans le navigateur, et sa politique de sécurité (`connect-src 'none'`) interdit au navigateur tout envoi réseau. Testez en mode avion. L'app macOS n'a aucun code réseau.
-
-## Utiliser
+Ensuite, glissez des photos ou un dossier dans la fenêtre, ou faites « Ouvrir avec › Provenote » dans le Finder. Le dossier des copies se règle dans la barre du bas ou dans les Réglages (⌘,).
 
 ### Web
+
+L'app web n'est pas encore hébergée. Pour la lancer chez vous :
 
 ```sh
 pnpm install
 pnpm --filter @provenote/web dev
 ```
 
-### macOS (14 Sonoma ou plus récent)
+Elle propose « Tout télécharger (.zip) », et sous Chrome ou Edge « Enregistrer dans un dossier… ».
 
-```sh
-apps/macos/scripts/build-app.sh
-open apps/macos/build/Provenote.app
+## Ce que provenote cherche
+
+| Où | Quoi |
+| --- | --- |
+| Content Credentials (C2PA) | Manifeste signé, dans tous ses emplacements : APP11/JUMBF du JPEG, bloc `caBX` du PNG, bloc `C2PA` du WebP, boîte `uuid` du HEIC. provenote lit les logiciels, les outils, les dates et le type de source. |
+| IPTC | `DigitalSourceType` (`trainedAlgorithmicMedia`, `compositeWithTrainedAlgorithmicMedia`…) et les champs IPTC 2025 sur l'IA (système, version, invite). |
+| XMP | Lien `dcterms:provenance` vers un manifeste en ligne, historique, crédit et réglages Lightroom qui citent un outil génératif. |
+| Générateurs | Paramètres de Stable Diffusion, ComfyUI, NovelAI… dans les textes PNG, l'EXIF ou les commentaires. |
+| Logiciel d'export | EXIF `Software`, `xmp:CreatorTool` (optionnel). |
+
+Deux modes de nettoyage :
+
+- **Mention IA seulement** (par défaut) retire les mentions d'IA et l'historique de retouche. Il garde le copyright, l'auteur, l'EXIF de l'appareil, le profil de couleur et l'orientation.
+- **Toutes les infos** retire toutes les métadonnées, sauf le profil de couleur et l'orientation.
+
+Formats : JPEG, PNG, WebP, HEIC/HEIF.
+
+## Limites
+
+- **provenote retire la mention, pas la retouche.** Si un fichier déclare une vraie retouche ou création générative, provenote le dit clairement et demande une confirmation avant de nettoyer. Dire qu'une image est générée reste votre responsabilité.
+- **Les filigranes invisibles restent** : ils sont inscrits dans les pixels (SynthID de Google, TrustMark d'Adobe, Stable Signature de Meta). provenote n'essaie pas de les retirer.
+- **La disparition de l'étiquette n'est pas garantie** : une plateforme peut aussi analyser l'image elle-même.
+- provenote ne vérifie pas les signatures C2PA : il les détecte et les retire.
+
+## Confidentialité
+
+Rien ne quitte votre ordinateur. L'app macOS n'a aucun code réseau. L'app web fonctionne dans le navigateur, et sa politique de sécurité (`connect-src 'none'`) lui interdit tout envoi réseau. Testez en mode avion.
+
+## Développer
+
 ```
-
-Glissez des photos ou un dossier dans la fenêtre, ou faites « Ouvrir avec › provenote » dans le Finder. Les copies sont écrites à côté des originaux avec le suffixe `-provenote`.
-
-## Architecture
-
-```
-packages/core   Moteur TypeScript sans dépendance : analyse et réécriture octet par octet.
+packages/core   Moteur TypeScript sans dépendance : analyse, causes en clair, réécriture octet par octet.
 apps/web        Vite + React. Le moteur tourne dans un Web Worker.
 apps/macos      SwiftUI. Le même moteur tourne dans JavaScriptCore, fourni par macOS.
 ```
 
-Le moteur ne décode jamais l'image. Il réécrit seulement les segments de métadonnées :
-
-- JPEG, PNG, WebP : il reconstruit la liste des segments ou des blocs, recalcule les CRC du PNG, et les drapeaux `VP8X` du WebP ;
-- HEIC : les emplacements des éléments sont des positions absolues dans le fichier, donc provenote écrit **en place**, à taille constante. Le manifeste C2PA devient une boîte `free` remplie de zéros, le XMP est complété par des espaces.
-
-## Développer
-
 ```sh
 pnpm install
-pnpm test        # tests du moteur ; exiftool, c2patool et sips servent d'oracles s'ils sont installés
+pnpm test                          # exiftool, c2patool et sips servent d'oracles s'ils sont installés
 pnpm build
+apps/macos/scripts/build-app.sh    # apps/macos/build/Provenote.app
+apps/macos/scripts/build-dmg.sh    # apps/macos/build/Provenote-x.y.z.dmg
 ```
 
-`scripts/make-fixtures.sh` régénère les images de test (`sips`, `cwebp`, `c2patool`, `exiftool`).
+Le moteur ne décode jamais l'image. Il réécrit seulement les blocs de métadonnées :
 
-Vous avez un fichier étiqueté par une plateforme ? Ouvrez une issue avec l'audit (pas besoin de l'image). Les exports réels sont les meilleurs cas de test.
+- JPEG, PNG, WebP : il reconstruit la liste des segments ou des blocs, recalcule les CRC du PNG et les drapeaux `VP8X` du WebP ;
+- HEIC : les emplacements des éléments sont des positions absolues dans le fichier, donc provenote écrit **en place**, à taille constante. Le manifeste C2PA devient une boîte `free` remplie de zéros, le XMP est complété par des espaces.
+
+`scripts/make-fixtures.sh` régénère les images de test. `scripts/make-demo.sh` régénère les photos de la démo.
+
+Vous avez un fichier étiqueté par une plateforme ? Ouvrez une [issue](https://github.com/sakuga-software/provenote/issues) avec l'audit (pas besoin de l'image). Les exports réels sont les meilleurs cas de test.
+
+## Crédits
+
+Photos de la démo, sous [licence Unsplash](https://unsplash.com/license) : Roksolana Zasiadko, Roberto Nickson, Alexander Shustov, Lechon Kirb, Sunset Girl, Benjamin Combs, Jennifer Trovato. Les Content Credentials de la démo sont fictives : `scripts/make-demo.sh` les signe avec le certificat de test de `c2patool`.
+
+Les images de test `adobe-*` viennent de [c2pa-org/public-testfiles](https://github.com/c2pa-org/public-testfiles) (CC BY-SA 4.0).
 
 ## Licence
 
-MIT. Les images de test `adobe-*` viennent de [c2pa-org/public-testfiles](https://github.com/c2pa-org/public-testfiles) (CC BY-SA 4.0).
+MIT.

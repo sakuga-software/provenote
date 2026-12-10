@@ -1,12 +1,6 @@
 const base = { fill: "none", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 
-export const Logo = () => (
-  <svg width="26" height="26" viewBox="0 0 24 24" {...base} strokeWidth={1.6}>
-    <path d="M4 4.5h11l5 5V19a.5.5 0 0 1-.5.5h-15A.5.5 0 0 1 4 19z" />
-    <path d="M15 4.5v5h5" />
-    <path d="M7.5 15.5l3-3 2.2 2.2 1.3-1.3 2.5 2.1" />
-  </svg>
-);
+export const Logo = () => <img src="favicon.svg" width={32} height={32} alt="" />;
 export const Lock = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" {...base} strokeWidth={1.8}>
     <rect x="5" y="10.5" width="14" height="9.5" rx="1.5" />
