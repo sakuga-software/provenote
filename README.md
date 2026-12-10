@@ -27,19 +27,14 @@ Formats : JPEG, PNG, WebP, HEIC/HEIF.
 
 Meta dit lire les informations « générées par IA » des standards **C2PA** et **IPTC** ([annonce Meta, 2024](https://about.fb.com/news/2024/02/labeling-ai-generated-images-on-facebook-instagram-and-threads/)). La valeur qui déclenche l'étiquette est en général `compositeWithTrainedAlgorithmicMedia` : « modifié avec de l'IA générative ».
 
-**Ce que nous avons observé sur de vrais exports (décembre 2026).** Sur onze photos d'une photographe, neuf portaient l'étiquette. Les neuf avaient le même manifeste C2PA :
+**Un cas typique : l'outil Supprimer de Lightroom.** Quand l'outil Supprimer de Lightroom Classic sert en mode IA générative, le manifeste C2PA de l'export contient l'outil `Adobe Remove Object`, la mention « Uses GenAI » et `compositeWithTrainedAlgorithmicMedia`. Une application qui reprend l'image, comme InDesign, peut recopier ce manifeste dans son propre export. La photo est réelle, mais une petite zone a bien été recomposée par IA.
 
-1. Lightroom Classic 15.6, outil **Supprimer** avec l'option **« Utiliser l'IA générative »** (l'outil `Adobe Remove Object`, « Healing changed, Uses GenAI ») ;
-2. puis InDesign, qui a recopié le manifeste à l'export.
-
-Les deux photos sans étiquette n'avaient aucun manifeste. La cause n'était donc pas une métadonnée anodine d'Adobe, mais une petite retouche faite par IA générative, souvent sans le savoir.
-
-**La meilleure correction se fait à la source** : dans l'outil Supprimer de Lightroom, décochez « Utiliser l'IA générative » (ou servez-vous de Corriger / Dupliquer), refaites la retouche et réexportez. Le fichier n'aura alors aucun marqueur à retirer. provenote affiche ce conseil quand il reconnaît ce cas.
+**La meilleure correction se fait à la source** : refaites cette retouche sans l'option d'IA générative (avec l'outil de correction classique, par exemple), puis réexportez. Le fichier n'aura alors aucun marqueur à retirer. provenote affiche ce conseil quand il reconnaît ce cas.
 
 Ce que d'autres rapportent, sans que nous l'ayons vérifié :
 
 - des utilisateurs et un employé d'Adobe indiquent que Lightroom ajoute ce manifeste dès qu'un outil génératif a servi, même si l'option « Content Credentials » est désactivée à l'export ([forum Adobe](https://community.adobe.com/questions-680/c2pa-ai-metadata-persisting-despite-content-credentials-being-disabled-1652317), [autre fil](https://community.adobe.com/questions-675/lrc-now-adding-ai-content-credentials-automatically-on-export-1639701)) ;
-- un utilisateur associe l'étiquette au seul champ EXIF `Software` d'un export Lightroom ([forum Adobe](https://community.adobe.com/questions-680/exif-software-tag-and-ai-marker-1633622)). C'est pourquoi provenote propose d'effacer aussi ce champ. L'option est active par défaut et vous pouvez la couper.
+- un utilisateur associe l'étiquette au seul champ EXIF `Software` d'un export Lightroom ([forum Adobe](https://community.adobe.com/questions-680/exif-software-tag-and-ai-marker-1633622)). C'est pourquoi provenote propose aussi d'effacer ce champ. L'option est désactivée par défaut.
 
 ## Limites, et ce que provenote ne fait pas
 
@@ -80,7 +75,7 @@ apps/macos      SwiftUI. Le même moteur tourne dans JavaScriptCore, fourni par 
 
 Le moteur ne décode jamais l'image. Il réécrit seulement les segments de métadonnées :
 
-- JPEG, PNG, WebP : il reconstruit la liste des segments ou des blocs, recalcule les CRC du PNG, les drapeaux `VP8X` du WebP, et les décalages MPF des JPEG à plusieurs images (cartes de gain HDR) ;
+- JPEG, PNG, WebP : il reconstruit la liste des segments ou des blocs, recalcule les CRC du PNG, et les drapeaux `VP8X` du WebP ;
 - HEIC : les emplacements des éléments sont des positions absolues dans le fichier, donc provenote écrit **en place**, à taille constante. Le manifeste C2PA devient une boîte `free` remplie de zéros, le XMP est complété par des espaces.
 
 ## Développer

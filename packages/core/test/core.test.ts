@@ -66,7 +66,7 @@ describe.each(FULL)("%s", (name) => {
     it.runIf(exiftool)("leaves no marker for exiftool and keeps the copyright", () => {
       const dump = exifDump(path);
       expect(dump).not.toMatch(/JUMBF|DigitalSourceType|C2PA/);
-      expect(dump).not.toMatch(/Lightroom/);
+      expect(dump).toMatch(/Software\s+: Adobe Lightroom/);
       expect(dump).toMatch(/Copyright\s+: \(c\) Jane Photo/);
       expect(dump).toMatch(/Make\s+: Fujifilm/);
       expect(dump).not.toMatch(/Warning/);

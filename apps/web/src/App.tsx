@@ -45,7 +45,7 @@ async function decodes(blob: Blob, format: string): Promise<boolean | null> {
 export function App() {
   const [items, setItems] = useState<Item[]>([]);
   const [mode, setMode] = useState<CleanMode>("targeted");
-  const [removeSoftware, setRemoveSoftware] = useState(true);
+  const [removeSoftware, setRemoveSoftware] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [view, setView] = useState<"audit" | "cleaned">("audit");
   const [busy, setBusy] = useState(false);

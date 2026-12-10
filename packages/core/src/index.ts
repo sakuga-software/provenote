@@ -13,7 +13,7 @@ export { SOURCE_TYPE_LABELS } from "./sources";
 
 const HANDLERS: FormatHandler[] = [jpeg, png, webp, heif];
 
-export const DEFAULT_OPTIONS: CleanOptions = { removeSoftware: true };
+export const DEFAULT_OPTIONS: CleanOptions = { removeSoftware: false };
 
 export const WATERMARK_NOTICE =
   "provenote modifie seulement les métadonnées. Les filigranes invisibles inscrits dans les pixels (SynthID, TrustMark, Stable Signature) restent. Une plateforme peut aussi analyser les pixels : le label n'est donc pas garanti de disparaître.";

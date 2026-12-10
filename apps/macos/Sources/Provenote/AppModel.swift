@@ -29,7 +29,7 @@ final class AppModel {
     var busy = false
     var lastMessage: String?
 
-    var removeSoftware: Bool = UserDefaults.standard.object(forKey: "removeSoftware") as? Bool ?? true {
+    var removeSoftware: Bool = UserDefaults.standard.object(forKey: "removeSoftware") as? Bool ?? false {
         didSet {
             UserDefaults.standard.set(removeSoftware, forKey: "removeSoftware")
             for item in items where item.output == nil { audit(item) }

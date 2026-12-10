@@ -62,7 +62,7 @@ export function analyzeC2pa(store: Uint8Array, location: string): Finding {
   if (agents.length) lines.push(`Outils : ${agents.join(", ")}`);
   if (/Remove Object/.test(agents.join(" ")) && /uses genai/i.test(text)) {
     lines.push(
-      "Lightroom : l'outil Supprimer a servi avec l'option « Utiliser l'IA générative ». Une zone de l'image a été recomposée par IA. Décochez cette option, ou servez-vous de Corriger ou Dupliquer, puis refaites la retouche : l'export n'aura plus ce marqueur.",
+      "Lightroom : l'outil Supprimer a servi en mode IA générative (Adobe Remove Object, « Uses GenAI »). Une zone de l'image a été recomposée par IA. Refaites cette retouche sans l'option d'IA générative, puis réexportez : le fichier n'aura plus ce marqueur.",
     );
   } else if (genaiHint) lines.push("Le manifeste nomme un outil génératif (Firefly / Uses GenAI).");
   lines.push(`Taille : ${store.length} octets. Signature non vérifiée.`);
