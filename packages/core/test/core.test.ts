@@ -214,3 +214,10 @@ describe("credits", () => {
     expect(clean(fixture("full.jpg"), "targeted").after.credits.copyright).toBe(report.credits.copyright);
   });
 });
+
+describe("EXIF text", () => {
+  it("reads a UTF-8 copyright sign", () => {
+    const report = audit(fixture("full.jpg"));
+    expect(report.credits.copyright).not.toContain("Â");
+  });
+});

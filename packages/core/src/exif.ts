@@ -29,6 +29,15 @@ const ASCII_TAGS: Record<number, string> = {
 const TYPE_SIZE: Record<number, number> = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 9: 4, 10: 8 };
 
 /** Parses a TIFF header and the IFD0 and Exif IFD entries that matter to the audit. Offsets are relative to `tiff`. */
+/** EXIF says ASCII, but most software writes UTF-8. Decode UTF-8 if it is valid, else Latin-1. */
+function exifText(raw: Uint8Array): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(raw);
+  } catch {
+    return latin1(raw);
+  }
+}
+
 export function parseExif(tiff: Uint8Array): ExifInfo | null {
   if (tiff.length < 8) return null;
   const le = tiff[0] === 0x49 && tiff[1] === 0x49;
@@ -55,7 +64,7 @@ export function parseExif(tiff: Uint8Array): ExifInfo | null {
       if (tag === 0x8769 && ifd === "0") readIfd(u32(e + 8), "exif");
       if (ASCII_TAGS[tag] && valueOffset + size <= tiff.length) {
         const raw = tiff.subarray(valueOffset, valueOffset + size);
-        const value = tag === 0x9286 ? latin1(raw, 8).replace(/\0/g, "") : latin1(raw).replace(/\0+$/, "");
+        const value = tag === 0x9286 ? latin1(raw, 8).replace(/\0/g, "") : exifText(raw).replace(/\0+$/, "");
         info.ranges.push({ tag, ifd, offset: valueOffset, length: size, value: value.trim() });
       }
     }

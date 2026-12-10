@@ -1,0 +1,9 @@
+{
+  "claim_generator_info": [{"name": "Adobe Photoshop", "version": "27.1"}],
+  "assertions": [{"label": "c2pa.actions", "data": {"actions": [
+    {"action": "c2pa.edited",
+     "when": "2026-11-15T16:09:30Z",
+     "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/compositeWithTrainedAlgorithmicMedia",
+     "softwareAgent": {"name": "Adobe Firefly", "version": "4"}}
+  ]}}]
+}
