@@ -123,6 +123,7 @@ export function App() {
   };
   const step = items.length === 0 ? 0 : view === "cleaned" ? 3 : busy || confirming ? 2 : 1;
   const analysing = loading > 0 || items.some((i) => !i.report && !i.error);
+  const cleanLabel = busy ? "Nettoyage…" : analysing ? "Analyse…" : wanted.length === 0 ? "Rien à nettoyer" : `Nettoyer ${plural(wanted.length, "photo", "photos")}`;
 
   return (
     <div className="page" onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={(e) => e.currentTarget === e.target && setDragging(false)} onDrop={onDrop}>
@@ -162,17 +163,13 @@ export function App() {
 
                 <Causes items={items} />
 
-                <section className="pnl" aria-labelledby="files-title">
-                  <header className="pnl-head">
-                    <h2 id="files-title">Photos</h2>
-                    <span className="pnl-count">{items.length}</span>
-                  </header>
+                <Panel id="files" title="Photos" count={items.length}>
                   <ul className="files">
                     {items.map((item) => (
                       <FileRow key={item.id} item={item} mode={mode} onChange={(patch) => update(item.id, patch)} />
                     ))}
                   </ul>
-                </section>
+                </Panel>
                 <Notice />
               </div>
 
@@ -202,12 +199,17 @@ export function App() {
                       </label>
                     )}
                     <button type="button" className="btn btn-primary btn-wide" disabled={wanted.length === 0 || busy || analysing} onClick={requestClean}>
-                      {busy ? "Nettoyage…" : analysing ? "Analyse…" : wanted.length === 0 ? "Rien à nettoyer" : `Nettoyer ${plural(wanted.length, "photo", "photos")}`}
+                      {cleanLabel}
                     </button>
                     <button type="button" className="btn btn-quiet btn-wide" onClick={() => input.current?.click()}><Plus />Ajouter des photos</button>
                   </div>
                 </section>
               </aside>
+            </div>
+            <div className="mobile-bar">
+              <button type="button" className="btn btn-primary btn-wide" disabled={wanted.length === 0 || busy || analysing} onClick={requestClean}>
+                {cleanLabel}
+              </button>
             </div>
           </>
         ) : (
@@ -324,6 +326,24 @@ function Notice() {
   );
 }
 
+function Panel({ id, title, count, children }: { id: string; title: string; count: React.ReactNode; children: React.ReactNode }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <section className="pnl" aria-labelledby={`${id}-title`}>
+      <header className="pnl-head">
+        <h2 id={`${id}-title`}>
+          <button type="button" className="pnl-toggle" aria-expanded={open} aria-controls={`${id}-body`} onClick={() => setOpen(!open)}>
+            <Disclosure open={open} />
+            {title}
+          </button>
+        </h2>
+        <span className="pnl-count">{count}</span>
+      </header>
+      <div id={`${id}-body`} hidden={!open}>{children}</div>
+    </section>
+  );
+}
+
 function Label({ tone, children }: { tone: Tone; children: React.ReactNode }) {
   return (
     <span className={`label label-${tone}`}>
@@ -335,9 +355,8 @@ function Label({ tone, children }: { tone: Tone; children: React.ReactNode }) {
 
 function Cell({ src, name, tone }: { src: string; name: string; tone?: Tone }) {
   return (
-    <span className="cell" title={name}>
+    <span className={`cell${tone ? ` cell-${tone}` : ""}`} title={name}>
       <img src={src} alt={name} onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
-      {tone && <i className={`swatch swatch-${tone}`} aria-hidden="true" />}
     </span>
   );
 }
@@ -354,11 +373,7 @@ function Causes({ items }: { items: Item[] }) {
   const clean = items.filter((i) => i.report && i.report.causes.length === 0);
   if (!sorted.length && !clean.length) return null;
   return (
-    <section className="pnl" aria-labelledby="causes-title">
-      <header className="pnl-head">
-        <h2 id="causes-title">Pourquoi Instagram peut les étiqueter</h2>
-        <span className="pnl-count">{plural(sorted.length, "cause", "causes")}</span>
-      </header>
+    <Panel id="causes" title="Pourquoi Instagram peut les étiqueter" count={plural(sorted.length, "cause", "causes")}>
       <div className="causes">
         {sorted.map(({ cause, items: group }) => {
           const tone = LEVEL[cause.level].tone;
@@ -391,7 +406,7 @@ function Causes({ items }: { items: Item[] }) {
           </article>
         )}
       </div>
-    </section>
+    </Panel>
   );
 }
 
@@ -409,7 +424,7 @@ function FileRow({ item, mode, onChange }: { item: Item; mode: CleanMode; onChan
         ) : (
           <span className="check-slot" />
         )}
-        <span className="cell cell-sm"><img src={item.preview} alt="" onError={(e) => (e.currentTarget.style.visibility = "hidden")} /></span>
+        <span className={`cell cell-sm${verdict && !item.error ? ` cell-${item.result ? "ok" : verdict.tone}` : ""}`}><img src={item.preview} alt="" onError={(e) => (e.currentTarget.style.visibility = "hidden")} /></span>
         <div className="file-name">
           <span className="name">{item.file.name}</span>
           <span className="small muted tabular">{report ? FORMAT_LABEL[report.format] : "…"} · {formatSize(item.file.size)}</span>
@@ -538,18 +553,14 @@ function Cleaned({ items, onBack, onAdd }: { items: Item[]; onBack: () => void; 
           {allIdentical && (
             <p className="proof"><Check /><span><strong>Vos photos sont identiques à l'octet près</strong> : aucune perte de qualité. Seules les infos cachées ont changé.</span></p>
           )}
-          <section className="pnl" aria-labelledby="copies-title">
-            <header className="pnl-head">
-              <h2 id="copies-title">Copies</h2>
-              <span className="pnl-count">{items.length}</span>
-            </header>
+          <Panel id="copies" title="Copies" count={items.length}>
             <ul className="files">
               {items.map((item) => {
                 const r = item.result!;
                 return (
                   <li key={item.id} className="file">
                     <div className="file-row file-row-copy">
-                      <span className="cell cell-sm"><img src={item.output!.url} alt="" onError={(e) => (e.currentTarget.style.visibility = "hidden")} /></span>
+                      <span className={`cell cell-sm cell-${VERDICT[r.after.verdict].tone}`}><img src={item.output!.url} alt="" onError={(e) => (e.currentTarget.style.visibility = "hidden")} /></span>
                       <div className="file-name">
                         <span className="name">{item.file.name}</span>
                         <span className="small muted tabular">{formatSize(item.file.size)} → {formatSize(r.bytes.length)} · {plural(r.removed.length, "élément retiré", "éléments retirés")}</span>
@@ -570,7 +581,7 @@ function Cleaned({ items, onBack, onAdd }: { items: Item[]; onBack: () => void; 
                         <dt>Après</dt>
                         <dd className="mono hash">
                           {r.after.imageDigest}{" "}
-                          <span className={r.imageDataIdentical ? "tone-ok" : "tone-danger"}>{r.imageDataIdentical ? "✓ identique" : "≠ différente"}</span>
+                          {r.imageDataIdentical ? <span className="verdict tone-ok"><Check />identique</span> : <span className="verdict tone-danger">différente</span>}
                         </dd>
                         {item.output!.decodes !== null && (<><dt>Affichage</dt><dd>{item.output!.decodes ? "Le navigateur affiche bien la copie." : "Le navigateur n'affiche pas la copie."}</dd></>)}
                       </dl>
@@ -589,11 +600,11 @@ function Cleaned({ items, onBack, onAdd }: { items: Item[]; onBack: () => void; 
                 );
               })}
             </ul>
-          </section>
+          </Panel>
           <Notice />
         </div>
 
-        <aside className="side" aria-label="Enregistrer les copies">
+        <aside className="side side-first" aria-label="Enregistrer les copies">
           <section className="pnl">
             <header className="pnl-head"><h2>Enregistrer</h2></header>
             <div className="pnl-body side-body">

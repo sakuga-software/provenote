@@ -68,7 +68,6 @@ const SAMPLE = [
   { label: "XMP", size: 9_216, role: "metadata" },
   { label: "C2PA", size: 34_816, role: "metadata", flagged: true },
   { label: "ICC", size: 3_072, role: "metadata" },
-  { label: "Tables", size: 640, role: "structure" },
   { label: "Photo", size: 4_984_000, role: "image" },
 ] as const;
 
@@ -77,7 +76,7 @@ export function SampleMap() {
   const total = SAMPLE.reduce((s, b) => s + b.size, 0);
   return (
     <figure className="map">
-      <div className="map-strip" role="img" aria-label="Exemple : EXIF, XMP, bloc C2PA avec la mention, profil de couleur, puis la photo, jamais modifiée.">
+      <div className="map-strip" role="img" aria-label="Exemple : EXIF, XMP, bloc C2PA de 34 Ko avec la mention, profil de couleur, puis la photo de 4,75 Mo, jamais modifiée.">
         {SAMPLE.map((b) => (
           <span
             key={b.label}
@@ -85,7 +84,7 @@ export function SampleMap() {
             style={{ flexGrow: Math.max(1, Math.log10(b.size + 1) + (b.role === "image" ? 3 + (6 * b.size) / total : 0)) }}
           >
             <span>{b.label}</span>
-            <span className="map-size">{formatSize(b.size)}</span>
+            {("flagged" in b || b.role === "image") && <span className="map-size">{formatSize(b.size)}</span>}
           </span>
         ))}
       </div>
