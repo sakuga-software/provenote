@@ -115,6 +115,10 @@ Vous avez un fichier étiqueté par une plateforme ? Ouvrez une [issue](https://
 
 Photos de la démo, sous [licence Unsplash](https://unsplash.com/license) : Roksolana Zasiadko, Roberto Nickson, Alexander Shustov, Lechon Kirb, Sunset Girl, Benjamin Combs, Jennifer Trovato. Les Content Credentials de la démo sont fictives : `scripts/make-demo.sh` les signe avec le certificat de test de `c2patool`.
 
+La page d'accueil de l'app web montre la photo de Roberto Nickson (Unsplash) de cette démo.
+
+Icônes de l'app web : [Solar](https://github.com/480-Design/Solar-Icon-Set) de 480 Design, licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 Les images de test `adobe-*` viennent de [c2pa-org/public-testfiles](https://github.com/c2pa-org/public-testfiles) (CC BY-SA 4.0).
 
 ## Licence

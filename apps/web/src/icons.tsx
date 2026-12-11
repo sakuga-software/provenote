@@ -1,36 +1,55 @@
-const base = { fill: "none", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
+import addCircle from "@iconify-icons/solar/add-circle-linear";
+import chevron from "@iconify-icons/solar/alt-arrow-down-linear";
+import broom from "@iconify-icons/solar/broom-bold";
+import checkCircle from "@iconify-icons/solar/check-circle-bold";
+import closeCircle from "@iconify-icons/solar/close-circle-bold";
+import copy from "@iconify-icons/solar/copy-linear";
+import dangerCircle from "@iconify-icons/solar/danger-circle-bold";
+import dangerTriangle from "@iconify-icons/solar/danger-triangle-bold";
+import download from "@iconify-icons/solar/download-minimalistic-bold";
+import eraser from "@iconify-icons/solar/eraser-bold";
+import folder from "@iconify-icons/solar/folder-with-files-bold";
+import galleryAdd from "@iconify-icons/solar/gallery-add-bold";
+import info from "@iconify-icons/solar/info-circle-linear";
+import magicStick from "@iconify-icons/solar/magic-stick-3-bold";
+import { Icon, type IconifyIcon } from "@iconify/react";
+import type { Tone } from "./text";
 
-export const Logo = () => <img src="favicon.svg" width={32} height={32} alt="" />;
-export const Lock = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" {...base} strokeWidth={1.8}>
-    <rect x="5" y="10.5" width="14" height="9.5" rx="1.5" />
-    <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
-  </svg>
+const make = (data: IconifyIcon, size = 18) => ({ className }: { className?: string }) => (
+  <Icon icon={data} width={size} height={size} aria-hidden="true" className={className} />
 );
-export const Check = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" {...base} strokeWidth={2.2}>
-    <path d="m5 12.5 4.5 4.5L19 7.5" />
-  </svg>
+
+export const AddIcon = make(addCircle);
+export const BroomIcon = make(broom, 20);
+export const CopyIcon = make(copy);
+export const DangerIcon = make(dangerTriangle, 16);
+export const DownloadIcon = make(download);
+export const EraserIcon = make(eraser, 24);
+export const FolderIcon = make(folder, 20);
+export const GalleryIcon = make(galleryAdd, 32);
+export const InfoIcon = make(info, 20);
+export const MagicIcon = make(magicStick, 24);
+export const OkIcon = make(checkCircle, 16);
+
+export const Chevron = ({ open }: { open: boolean }) => (
+  <Icon icon={chevron} width={18} height={18} aria-hidden="true" className={`chevron${open ? " chevron-open" : ""}`} />
 );
-export const Info = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" {...base} strokeWidth={1.8}>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 11v5.5" />
-    <path d="M12 7.5v.01" />
-  </svg>
+
+const MARK = { danger: closeCircle, ok: checkCircle, warn: dangerCircle, info: checkCircle } as const;
+
+/** A cross for "triggers the label", a check for "no effect", a warning for "edit history". */
+export const Mark = ({ tone, size = 22 }: { tone: Tone; size?: number }) => (
+  <Icon icon={MARK[tone]} width={size} height={size} aria-hidden="true" className={`mark mark-${tone}`} />
 );
-export const Disclosure = ({ open }: { open: boolean }) => (
-  <svg className={`disclosure${open ? " disclosure-open" : ""}`} width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-    <path d="M4 2.5 8.5 6 4 9.5Z" fill="currentColor" />
-  </svg>
-);
-export const Plus = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" {...base} strokeWidth={1.8}>
-    <path d="M12 5v14M5 12h14" />
-  </svg>
-);
-export const Download = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" {...base} strokeWidth={1.8}>
-    <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+
+export const Logo = ({ size = 32 }: { size?: number }) => (
+  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 64 64" className="logo">
+    <rect x="2" y="2" width="60" height="60" rx="13" fill="#ffc83d" stroke="#1b1a17" strokeWidth="3" />
+    <circle cx="22" cy="25" r="10" fill="#ffffff" stroke="#1b1a17" strokeWidth="3" />
+    <circle cx="25.5" cy="27.5" r="4.2" fill="#1b1a17" />
+    <circle cx="45" cy="21" r="6" fill="#ffffff" stroke="#1b1a17" strokeWidth="3" />
+    <circle cx="43" cy="20" r="2.6" fill="#1b1a17" />
+    <path d="M31 44.5c1 7 4 10.5 8 9.5s4.5-5 2.5-11.5" fill="#ff5a36" stroke="#1b1a17" strokeWidth="3" strokeLinejoin="round" />
+    <path d="M15 39c7 9 21 10 34-3" fill="none" stroke="#1b1a17" strokeWidth="3.5" strokeLinecap="round" />
   </svg>
 );
