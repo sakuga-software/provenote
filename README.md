@@ -49,14 +49,16 @@ Ensuite, glissez des photos ou un dossier dans la fenêtre, ou faites « Ouvrir 
 
 ### Web
 
-L'app web n'est pas encore hébergée. Pour la lancer chez vous :
+Ouvrez <https://provenote.fr>. Rien à installer, et rien ne quitte votre navigateur : la page interdit toute connexion réseau.
+
+Elle propose « Tout télécharger (.zip) », et sous Chrome ou Edge « Enregistrer dans un dossier… ».
+
+Pour la lancer chez vous :
 
 ```sh
 pnpm install
 pnpm --filter @provenote/web dev
 ```
-
-Elle propose « Tout télécharger (.zip) », et sous Chrome ou Edge « Enregistrer dans un dossier… ».
 
 ## Ce que provenote cherche
 
