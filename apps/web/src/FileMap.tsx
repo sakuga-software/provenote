@@ -47,14 +47,48 @@ export function FileMap({ report, mode, caption, interactive = true }: { report:
           <p className="strong">{fate(block, report, mode)} dans la copie (mode « {MODE_LABEL[mode]} »)</p>
         </div>
       )}
-      {interactive && (
-        <div className="map-legend small muted">
-          <span><i className="map-flagged" />Mention retirée</span>
-          <span><i className="map-metadata" />Autres infos</span>
-          <span><i className="map-structure" />Structure</span>
-          <span><i className="map-image" />Photo, jamais modifiée</span>
-        </div>
-      )}
+      {interactive && <Legend />}
+    </figure>
+  );
+}
+
+function Legend() {
+  return (
+    <div className="map-legend small muted">
+      <span><i className="map-flagged" />Mention retirée</span>
+      <span><i className="map-metadata" />Autres infos</span>
+      <span><i className="map-structure" />Structure</span>
+      <span><i className="map-image" />Photo, jamais modifiée</span>
+    </div>
+  );
+}
+
+const SAMPLE = [
+  { label: "EXIF", size: 12_288, role: "metadata" },
+  { label: "XMP", size: 9_216, role: "metadata" },
+  { label: "C2PA", size: 34_816, role: "metadata", flagged: true },
+  { label: "ICC", size: 3_072, role: "metadata" },
+  { label: "Photo", size: 4_984_000, role: "image" },
+] as const;
+
+/** A fixed example of a Lightroom export. It shows the file map before the visitor drops a photo. */
+export function SampleMap() {
+  const total = SAMPLE.reduce((s, b) => s + b.size, 0);
+  return (
+    <figure className="map">
+      <div className="map-strip" role="img" aria-label="Exemple : EXIF, XMP, bloc C2PA de 34 Ko avec la mention, profil de couleur, puis la photo de 4,75 Mo, jamais modifiée.">
+        {SAMPLE.map((b) => (
+          <span
+            key={b.label}
+            className={`map-block map-${b.role}${"flagged" in b ? " map-flagged" : ""}`}
+            style={{ flexGrow: Math.max(1, Math.log10(b.size + 1) + (b.role === "image" ? 3 + (6 * b.size) / total : 0)) }}
+          >
+            <span>{b.label}</span>
+            {("flagged" in b || b.role === "image") && <span className="map-size">{formatSize(b.size)}</span>}
+          </span>
+        ))}
+      </div>
+      <Legend />
     </figure>
   );
 }

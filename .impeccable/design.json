@@ -1,0 +1,655 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T17:49:14+00:00",
+  "title": "Design System: provenote",
+  "extensions": {
+    "colorMeta": {
+      "bar": {
+        "role": "neutral",
+        "displayName": "Bar",
+        "canonical": "#141414",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5e5e5e",
+          "#7a7a7a",
+          "#999999",
+          "#b8b8b8",
+          "#d6d6d6",
+          "#f2f2f2"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "#1f1f1f",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5e5e5e",
+          "#7a7a7a",
+          "#999999",
+          "#b8b8b8",
+          "#d6d6d6",
+          "#f2f2f2"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "canonical": "#2a2a2a",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5e5e5e",
+          "#7a7a7a",
+          "#999999",
+          "#b8b8b8",
+          "#d6d6d6",
+          "#f2f2f2"
+        ]
+      },
+      "panel-head": {
+        "role": "neutral",
+        "displayName": "Panel Head",
+        "canonical": "#333333",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5e5e5e",
+          "#7a7a7a",
+          "#999999",
+          "#b8b8b8",
+          "#d6d6d6",
+          "#f2f2f2"
+        ]
+      },
+      "panel-open": {
+        "role": "neutral",
+        "displayName": "Open Row",
+        "canonical": "#303030",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5e5e5e",
+          "#7a7a7a",
+          "#999999",
+          "#b8b8b8",
+          "#d6d6d6",
+          "#f2f2f2"
+        ]
+      },
+      "well": {
+        "role": "neutral",
+        "displayName": "Well",
+        "canonical": "#171717",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5e5e5e",
+          "#7a7a7a",
+          "#999999",
+          "#b8b8b8",
+          "#d6d6d6",
+          "#f2f2f2"
+        ]
+      },
+      "cell": {
+        "role": "neutral",
+        "displayName": "Cell",
+        "canonical": "#3b3b3b",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5e5e5e",
+          "#7a7a7a",
+          "#999999",
+          "#b8b8b8",
+          "#d6d6d6",
+          "#f2f2f2"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#3a3a3a",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5e5e5e",
+          "#7a7a7a",
+          "#999999",
+          "#b8b8b8",
+          "#d6d6d6",
+          "#f2f2f2"
+        ]
+      },
+      "edge": {
+        "role": "neutral",
+        "displayName": "Edge",
+        "canonical": "#111111",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5e5e5e",
+          "#7a7a7a",
+          "#999999",
+          "#b8b8b8",
+          "#d6d6d6",
+          "#f2f2f2"
+        ]
+      },
+      "control": {
+        "role": "neutral",
+        "displayName": "Control",
+        "canonical": "#3d3d3d",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5e5e5e",
+          "#7a7a7a",
+          "#999999",
+          "#b8b8b8",
+          "#d6d6d6",
+          "#f2f2f2"
+        ]
+      },
+      "control-hover": {
+        "role": "neutral",
+        "displayName": "Control Hover",
+        "canonical": "#474747",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5e5e5e",
+          "#7a7a7a",
+          "#999999",
+          "#b8b8b8",
+          "#d6d6d6",
+          "#f2f2f2"
+        ]
+      },
+      "control-line": {
+        "role": "neutral",
+        "displayName": "Control Line",
+        "canonical": "#505050",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5e5e5e",
+          "#7a7a7a",
+          "#999999",
+          "#b8b8b8",
+          "#d6d6d6",
+          "#f2f2f2"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#ececea",
+        "tonalRamp": [
+          "#282824",
+          "#46463f",
+          "#63635a",
+          "#818174",
+          "#9e9e94",
+          "#bbbbb4",
+          "#d8d8d4",
+          "#f3f3f2"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink 2",
+        "canonical": "#c8c8c4",
+        "tonalRamp": [
+          "#282825",
+          "#454540",
+          "#62625b",
+          "#7f7f76",
+          "#9d9d95",
+          "#babab5",
+          "#d8d8d5",
+          "#f3f3f2"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#a3a39f",
+        "tonalRamp": [
+          "#272725",
+          "#444441",
+          "#60605c",
+          "#7d7d78",
+          "#9b9b97",
+          "#b9b9b6",
+          "#d7d7d5",
+          "#f3f3f2"
+        ]
+      },
+      "dim": {
+        "role": "neutral",
+        "displayName": "Dim",
+        "canonical": "#8c8c88",
+        "tonalRamp": [
+          "#272726",
+          "#434341",
+          "#60605d",
+          "#7c7c78",
+          "#9b9b97",
+          "#b9b9b6",
+          "#d7d7d6",
+          "#f2f2f2"
+        ]
+      },
+      "paper": {
+        "role": "primary",
+        "displayName": "Print Paper",
+        "canonical": "#dededa",
+        "tonalRamp": [
+          "#282824",
+          "#46463f",
+          "#646459",
+          "#818173",
+          "#9f9f93",
+          "#bcbcb4",
+          "#d9d9d4",
+          "#f3f3f2"
+        ]
+      },
+      "paper-hover": {
+        "role": "primary",
+        "displayName": "Bright Paper",
+        "canonical": "#f4f4f1",
+        "tonalRamp": [
+          "#2b2b22",
+          "#4a4a3a",
+          "#6a6a53",
+          "#89896c",
+          "#a5a58d",
+          "#c0c0af",
+          "#dbdbd1",
+          "#f4f4f1"
+        ]
+      },
+      "on-paper": {
+        "role": "primary",
+        "displayName": "Press Black",
+        "canonical": "#161616",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5e5e5e",
+          "#7a7a7a",
+          "#999999",
+          "#b8b8b8",
+          "#d6d6d6",
+          "#f2f2f2"
+        ]
+      },
+      "red": {
+        "role": "secondary",
+        "displayName": "Label Red, text",
+        "canonical": "#ff8f74",
+        "tonalRamp": [
+          "#4c0f00",
+          "#851a00",
+          "#bd2500",
+          "#f53000",
+          "#ff5b33",
+          "#ff8c70",
+          "#ffbdad",
+          "#ffeae5"
+        ]
+      },
+      "red-swatch": {
+        "role": "secondary",
+        "displayName": "Label Red, swatch",
+        "canonical": "#e0553b",
+        "tonalRamp": [
+          "#42130a",
+          "#722112",
+          "#a32f1a",
+          "#d33d21",
+          "#e3664f",
+          "#eb9484",
+          "#f4c2b9",
+          "#fcece9"
+        ]
+      },
+      "red-cell": {
+        "role": "secondary",
+        "displayName": "Label Red, cell tint",
+        "canonical": "#6a3328",
+        "tonalRamp": [
+          "#381b15",
+          "#602e24",
+          "#894234",
+          "#b25643",
+          "#c77a6b",
+          "#d8a297",
+          "#e9cac4",
+          "#f8eeec"
+        ]
+      },
+      "yellow": {
+        "role": "secondary",
+        "displayName": "Label Yellow, text",
+        "canonical": "#e8c66e",
+        "tonalRamp": [
+          "#42330a",
+          "#725812",
+          "#a37d1a",
+          "#d3a222",
+          "#e3ba4f",
+          "#ebcf84",
+          "#f4e3b9",
+          "#fcf6e9"
+        ]
+      },
+      "yellow-swatch": {
+        "role": "secondary",
+        "displayName": "Label Yellow, swatch",
+        "canonical": "#d6ad37",
+        "tonalRamp": [
+          "#3f320d",
+          "#6e5717",
+          "#9d7c20",
+          "#cba22a",
+          "#dcba56",
+          "#e7ce88",
+          "#f1e3bb",
+          "#fbf6ea"
+        ]
+      },
+      "yellow-cell": {
+        "role": "secondary",
+        "displayName": "Label Yellow, cell tint",
+        "canonical": "#5c4f26",
+        "tonalRamp": [
+          "#362e16",
+          "#5e5127",
+          "#867337",
+          "#ad9548",
+          "#c3af6f",
+          "#d5c79a",
+          "#e7dfc5",
+          "#f8f5ed"
+        ]
+      },
+      "green": {
+        "role": "secondary",
+        "displayName": "Label Green, text",
+        "canonical": "#82cc9a",
+        "tonalRamp": [
+          "#163621",
+          "#265e39",
+          "#378650",
+          "#47ae68",
+          "#6ec48a",
+          "#9ad6ad",
+          "#c5e7d0",
+          "#edf8f0"
+        ]
+      },
+      "green-swatch": {
+        "role": "secondary",
+        "displayName": "Label Green, swatch",
+        "canonical": "#4caa6e",
+        "tonalRamp": [
+          "#183522",
+          "#295c3b",
+          "#3a8254",
+          "#4ca96d",
+          "#72c08e",
+          "#9cd3b0",
+          "#c7e6d2",
+          "#edf7f1"
+        ]
+      },
+      "green-cell": {
+        "role": "secondary",
+        "displayName": "Label Green, cell tint",
+        "canonical": "#2f4c38",
+        "tonalRamp": [
+          "#1d2f23",
+          "#33523c",
+          "#487556",
+          "#5e976f",
+          "#81b190",
+          "#a7c8b1",
+          "#cde0d3",
+          "#eff5f1"
+        ]
+      },
+      "blue": {
+        "role": "tertiary",
+        "displayName": "Focus Blue",
+        "canonical": "#9dbde6",
+        "tonalRamp": [
+          "#10233d",
+          "#1b3d6a",
+          "#265796",
+          "#3271c3",
+          "#5c92d6",
+          "#8db2e2",
+          "#bed3ee",
+          "#ebf1fa"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "hero": {
+        "displayName": "Hero",
+        "purpose": "The empty-state question only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page title."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Cause titles and the confirm title."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text; most of the work."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Panel headers, label text, field captions."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Hashes, byte locations, raw values."
+      }
+    },
+    "shadows": [
+      {
+        "name": "well-inset",
+        "value": "inset 0 2px 10px rgba(0,0,0,0.55)",
+        "purpose": "The import well only."
+      },
+      {
+        "name": "cell-lip",
+        "value": "inset 0 1px 0 rgba(255,255,255,0.05)",
+        "purpose": "Top edge of a photo cell."
+      },
+      {
+        "name": "print-drop",
+        "value": "0 1px 3px rgba(0,0,0,0.6)",
+        "purpose": "Thumbnail inside a cell."
+      },
+      {
+        "name": "segment-lift",
+        "value": "0 1px 2px rgba(0,0,0,0.5)",
+        "purpose": "Selected segment."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "All state transitions."
+      },
+      {
+        "name": "duration-control",
+        "value": "120ms",
+        "purpose": "Button background and color."
+      },
+      {
+        "name": "duration-panel",
+        "value": "150ms",
+        "purpose": "Disclosure triangle and import well."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "transition: none",
+        "purpose": "All transitions off under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stack",
+        "value": "960px"
+      },
+      {
+        "name": "phone",
+        "value": "720px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The main action. Light gray paper on graphite, never colored.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Nettoyer 8 photos</button>",
+      "css": ".ds-btn { min-height: 40px; padding: 0 16px; border-radius: 3px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: var(--sans); font-size: 14px; font-weight: 500; border: 1px solid transparent; cursor: pointer; transition: background-color 120ms var(--ease), color 120ms var(--ease); } .ds-btn-primary { background: var(--paper); color: var(--on-paper); font-weight: 600; } .ds-btn-primary:hover { background: var(--paper-hover); } .ds-btn-primary:disabled { background: var(--control); color: #b4b4b0; cursor: not-allowed; } .ds-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Secondary actions: add photos, download one copy, cancel.",
+      "html": "<button class=\"ds-btn-quiet\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>Ajouter des photos</button>",
+      "css": ".ds-btn-quiet { min-height: 40px; padding: 0 16px; border-radius: 3px; display: inline-flex; align-items: center; gap: 8px; font-family: var(--sans); font-size: 14px; font-weight: 500; background: var(--control); border: 1px solid var(--control-line); color: var(--ink); cursor: pointer; transition: background-color 120ms var(--ease); } .ds-btn-quiet:hover { background: var(--control-hover); } .ds-btn-quiet:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }"
+    },
+    {
+      "name": "Collapsible Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Graphite panel with a header strip, a disclosure triangle and a count.",
+      "html": "<section class=\"ds-pnl\"><header class=\"ds-pnl-head\"><button class=\"ds-pnl-toggle\" aria-expanded=\"true\"><svg class=\"ds-tri\" width=\"12\" height=\"12\" viewBox=\"0 0 12 12\" aria-hidden=\"true\"><path d=\"M4 2.5 8.5 6 4 9.5Z\" fill=\"currentColor\"/></svg>Pourquoi Instagram peut les étiqueter</button><span class=\"ds-pnl-count\">5 causes</span></header><div class=\"ds-pnl-body\">Panel content</div></section>",
+      "css": ".ds-pnl { background: var(--panel); border: 1px solid var(--edge); border-radius: 4px; overflow: clip; color: var(--ink); font-family: var(--sans); font-size: 15px; } .ds-pnl-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 16px; background: var(--panel-head); color: var(--ink-2); border-bottom: 1px solid var(--edge); font-size: 13px; font-weight: 600; } .ds-pnl-toggle { display: inline-flex; align-items: center; gap: 8px; margin: -6px -8px; padding: 6px 8px; border: 0; border-radius: 3px; background: none; color: inherit; font: inherit; cursor: pointer; } .ds-pnl-toggle:hover { color: var(--ink); } .ds-pnl-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; } .ds-tri { transition: transform 150ms var(--ease); } .ds-pnl-toggle[aria-expanded=\"true\"] .ds-tri { transform: rotate(90deg); } .ds-pnl-count { font-size: 13px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; } .ds-pnl-body { padding: 16px; }"
+    },
+    {
+      "name": "Photo Cell",
+      "kind": "custom",
+      "refersTo": "photo-cell",
+      "description": "Square cell for a thumbnail, tinted with the photo's label.",
+      "html": "<div style=\"display:flex;gap:6px\"><span class=\"ds-cell ds-cell-red\"><span class=\"ds-print\"></span></span><span class=\"ds-cell ds-cell-yellow\"><span class=\"ds-print\"></span></span><span class=\"ds-cell ds-cell-green\"><span class=\"ds-print\"></span></span><span class=\"ds-cell\"><span class=\"ds-print\"></span></span></div>",
+      "css": ".ds-cell { width: 76px; height: 76px; padding: 7px; background: var(--cell); border-radius: 2px; display: grid; place-items: center; box-shadow: inset 0 1px 0 rgba(255,255,255,0.05); } .ds-cell-red { background: #6a3328; } .ds-cell-yellow { background: #5c4f26; } .ds-cell-green { background: #2f4c38; } .ds-print { width: 100%; height: 72%; background: linear-gradient(135deg, #8a6a52, #2c2420); box-shadow: 0 1px 3px rgba(0,0,0,0.6); }"
+    },
+    {
+      "name": "Color Label",
+      "kind": "chip",
+      "refersTo": "",
+      "description": "Swatch plus text in the label's text tone. One meaning per color.",
+      "html": "<div style=\"display:flex;gap:16px;flex-wrap:wrap\"><span class=\"ds-label ds-red\"><i class=\"ds-sw\"></i>Déclenche l'étiquette</span><span class=\"ds-label ds-yellow\"><i class=\"ds-sw\"></i>Historique de retouche</span><span class=\"ds-label ds-green\"><i class=\"ds-sw\"></i>Rien à retirer</span></div>",
+      "css": ".ds-label { display: inline-flex; align-items: center; gap: 7px; font-family: var(--sans); font-size: 13px; font-weight: 600; white-space: nowrap; } .ds-sw { width: 10px; height: 10px; border-radius: 2px; display: inline-block; } .ds-red { color: var(--red); } .ds-red .ds-sw { background: var(--red-swatch); } .ds-yellow { color: var(--yellow); } .ds-yellow .ds-sw { background: var(--yellow-swatch); } .ds-green { color: var(--green); } .ds-green .ds-sw { background: var(--green-swatch); }"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "input",
+      "refersTo": "segmented-on",
+      "description": "Two-way mode choice in a recessed track.",
+      "html": "<div class=\"ds-seg\" role=\"radiogroup\"><button role=\"radio\" aria-checked=\"true\">Mention IA seulement</button><button role=\"radio\" aria-checked=\"false\">Toutes les infos</button></div>",
+      "css": ".ds-seg { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; gap: 3px; background: var(--well); border: 1px solid var(--edge); border-radius: 4px; width: 300px; } .ds-seg button { min-height: 36px; padding: 0 6px; border: 0; border-radius: 2px; background: transparent; font-family: var(--sans); font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; } .ds-seg button:hover { color: var(--ink); } .ds-seg button[aria-checked=\"true\"] { background: var(--control-hover); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.5); } .ds-seg button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }"
+    },
+    {
+      "name": "Metadata Rows",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Label and value rows with right-aligned muted labels.",
+      "html": "<dl class=\"ds-meta\"><dt>Traitement</dt><dd>Dans ce navigateur.</dd><dt>Pixels</dt><dd>Recopiés à l'octet près.</dd><dt>Originaux</dt><dd>Jamais modifiés.</dd></dl>",
+      "css": ".ds-meta { display: grid; grid-template-columns: 110px minmax(0,1fr); gap: 6px 14px; margin: 0; font-family: var(--sans); font-size: 14px; line-height: 1.5; } .ds-meta dt { color: var(--muted); text-align: right; } .ds-meta dd { margin: 0; color: var(--ink-2); }"
+    },
+    {
+      "name": "File Map",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "The parts of a file in order. The flagged block is red, the photo block is paper.",
+      "html": "<div class=\"ds-map\"><button class=\"ds-blk\"><span>EXIF</span></button><button class=\"ds-blk\"><span>XMP</span></button><button class=\"ds-blk ds-flag\"><span>C2PA</span><span class=\"ds-size\">34 Ko</span></button><button class=\"ds-blk ds-img\" style=\"flex-grow:5\"><span>Photo</span><span class=\"ds-size\">4,75 Mo</span></button></div>",
+      "css": ".ds-map { display: flex; gap: 2px; min-height: 46px; padding: 3px; background: var(--well); border-radius: 3px; width: 440px; } .ds-blk { flex: 1 1 0; min-width: 36px; padding: 6px; border: 0; border-radius: 1px; background: #4c4c4a; color: var(--ink); display: flex; flex-direction: column; font-family: var(--sans); font-size: 11px; line-height: 1.25; text-align: left; cursor: pointer; } .ds-blk:hover { filter: brightness(1.15); } .ds-blk:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; } .ds-size { color: #c4c4c0; font-variant-numeric: tabular-nums; } .ds-flag { background: #b03c27; color: #fff; } .ds-flag .ds-size { color: #ffe3dc; } .ds-img { background: var(--paper); color: var(--on-paper); padding: 6px 10px; } .ds-img .ds-size { color: #44443f; } .ds-img:hover { filter: brightness(1.05); }"
+    },
+    {
+      "name": "Import Well",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Recessed drop zone with a real primary button inside.",
+      "html": "<button class=\"ds-well\"><span class=\"ds-well-title\">Déposez vos photos ici</span><span class=\"ds-well-btn\">Choisir des photos</span><span class=\"ds-well-hint\">JPEG, PNG, WebP, HEIC</span></button>",
+      "css": ".ds-well { width: 460px; min-height: 230px; padding: 32px 24px; border: 1px solid var(--edge); border-radius: 4px; background: var(--well); box-shadow: inset 0 2px 10px rgba(0,0,0,0.55); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; color: var(--ink); font-family: var(--sans); cursor: pointer; transition: background-color 150ms var(--ease), border-color 150ms var(--ease); } .ds-well:hover { background: #1b1b1b; border-color: #6a6a66; } .ds-well:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; } .ds-well-title { font-size: 20px; font-weight: 600; } .ds-well-btn { min-height: 40px; padding: 0 16px; border-radius: 3px; display: inline-flex; align-items: center; background: var(--paper); color: var(--on-paper); font-size: 14px; font-weight: 600; } .ds-well:hover .ds-well-btn { background: var(--paper-hover); } .ds-well-hint { font-size: 13px; color: var(--muted); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Library Module",
+    "overview": "**Creative North Star: \"The Library Module\"**\n\nThe web app looks like the Lightroom Classic Library module. Its users know that room. Graphite panels sit on a dark ground. Photos sit in square cells. Color labels carry the verdict. Labels and values sit in metadata rows.\n\nThe surface is dense and calm. One body size (15px) does most of the work. Color is rare. When color appears, it is a label: red, yellow or green, with one meaning each. The main action is a light gray button, the way Lightroom's Import and Export buttons are.",
+    "keyCharacteristics": [
+      "Graphite tones in steps, from the near-black bar to the lighter photo cell.",
+      "Panels with a darker header strip, a count at the right, and a disclosure triangle when the panel collapses.",
+      "Photos in square cells. The cell takes the tint of the photo's label.",
+      "Three label colors, each with a text tone, a swatch tone and a cell tint.",
+      "Light gray primary button. Never a colored one."
+    ],
+    "rules": [
+      {
+        "name": "The Label Rule",
+        "body": "Red, yellow and green each mean one thing, everywhere. Red triggers the label. Yellow is history only. Green is clean. Use no other hue to carry meaning.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ladder Rule",
+        "body": "In a Label, the text uses the bright tone and the swatch uses the saturated tone. A photo cell uses the dark tint. Other sanctioned uses: the confirm panel border (red-swatch), the flagged map block (#b03c27), the proof banner (green on a 14% green-swatch fill), and bare label text for a cause name, a verdict or a status line.",
+        "section": "colors"
+      },
+      {
+        "name": "The Paper Rule",
+        "body": "The primary action is light gray on graphite. Do not color it.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Size Rule",
+        "body": "Body at 15px does most of the work. Hierarchy comes from weight and ink tone more than from size.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Sizes, counts and hashes use tabular numerals so that columns stay aligned.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tone Before Shadow Rule",
+        "body": "Show depth with a darker or lighter graphite first. Use only the four shadows above, and only in their roles.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** tint the photo cell with its label tint (red-cell, yellow-cell, green-cell).",
+      "**Do** pair label text with its swatch in a Label. Use bare label text only for a cause name, a verdict or a status line.",
+      "**Do** put the primary action in Print Paper, one per panel.",
+      "**Do** separate rows with a 1px Line, and panels with a 1px Edge.",
+      "**Do** keep the primary action reachable on phones with the sticky bottom bar."
+    ],
+    "donts": [
+      "**Don't** use red, yellow or green for decoration or for a meaning outside the Label Rule.",
+      "**Don't** use blue for anything but focus and selection.",
+      "**Don't** color the primary button.",
+      "**Don't** add shadows outside the four in the shadow vocabulary.",
+      "**Don't** use corners larger than 4px."
+    ]
+  }
+}

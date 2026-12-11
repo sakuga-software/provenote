@@ -1,8 +1,8 @@
 import type { AuditReport, Cause, CleanMode, CleanResult, Finding } from "@provenote/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { auditFile, cleanFile } from "./engine";
-import { FileMap } from "./FileMap";
-import { Alert, Check, Chevron, Download, Info, Lock, Logo, Plus, Upload } from "./icons";
+import { FileMap, SampleMap } from "./FileMap";
+import { Check, Disclosure, Download, Info, Lock, Logo, Plus } from "./icons";
 import { EFFECT, EXPLAIN, FORMAT_LABEL, LEVEL, MODE_LABEL, VERDICT, fate, formatSize } from "./text";
 import { zip } from "./zip";
 
@@ -19,6 +19,8 @@ interface Item {
   result?: CleanResult;
   output?: { url: string; name: string; decodes: boolean | null };
 }
+
+type Tone = "danger" | "warn" | "ok" | "info";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif";
 let nextId = 1;
@@ -37,6 +39,8 @@ async function decodes(blob: Blob, format: string): Promise<boolean | null> {
     return false;
   }
 }
+
+const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 
 export function App() {
   const [items, setItems] = useState<Item[]>([]);
@@ -90,6 +94,7 @@ export function App() {
   const wanted = items.filter(wants);
   const needsAck = wanted.filter((i) => i.report!.verdict === "generative" && !i.acknowledged);
   const ready = wanted.filter((i) => !needsAck.includes(i));
+  const cleaned = items.filter((i) => i.result);
 
   const requestClean = () => (needsAck.length ? setConfirming(true) : runClean(wanted));
 
@@ -116,96 +121,102 @@ export function App() {
     clean: items.filter((i) => i.report?.verdict === "clean").length,
     flagged: items.filter((i) => i.report && i.report.verdict !== "clean").length,
   };
+  const step = items.length === 0 ? 0 : view === "cleaned" ? 3 : busy || confirming ? 2 : 1;
+  const analysing = loading > 0 || items.some((i) => !i.report && !i.error);
+  const cleanLabel = busy ? "Nettoyage…" : analysing ? "Analyse…" : wanted.length === 0 ? "Rien à nettoyer" : `Nettoyer ${plural(wanted.length, "photo", "photos")}`;
 
   return (
     <div className="page" onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={(e) => e.currentTarget === e.target && setDragging(false)} onDrop={onDrop}>
       <header className="top">
-        <div className="wrap top-inner">
-          <a className="brand" href="./">
-            <Logo />
-            <span>provenote</span>
-          </a>
-          <span className="local"><Lock />Analysé sur cet ordinateur, rien n'est envoyé</span>
-        </div>
+        <a className="brand" href="./">
+          <Logo />
+          <span>provenote</span>
+        </a>
+        <Steps step={step} canVerify={cleaned.length > 0} onAudit={() => setView("audit")} onVerify={() => setView("cleaned")} />
+        <span className="local"><Lock />Rien ne quitte cet ordinateur</span>
       </header>
 
       <input ref={input} type="file" accept={ACCEPT} multiple hidden onChange={(e) => e.target.files && addFiles(e.target.files)} />
 
-      <main className="wrap main">
+      <main className="main">
         {items.length === 0 ? (
           <Empty dragging={dragging} onPick={() => input.current?.click()} />
         ) : view === "audit" ? (
           <>
-            <div className="heading-row">
-              <div className="stack-6">
-                <h1>{items.length} photo{items.length > 1 ? "s" : ""} analysée{items.length > 1 ? "s" : ""}</h1>
-                <p className="muted">{counts.flagged} avec une mention à retirer · {counts.clean} sans mention d'IA</p>
-              </div>
-              <button type="button" className="btn btn-outline" onClick={() => input.current?.click()}><Plus />Ajouter des photos</button>
+            <div className="title-row">
+              <h1>{plural(items.length, "photo analysée", "photos analysées")}</h1>
+              <p className="muted">{counts.flagged} avec une mention à retirer · {counts.clean} sans mention d'IA</p>
             </div>
+            <div className="workspace">
+              <div className="content">
 
-            <section className="panel toolbar" aria-label="Réglages du nettoyage">
-              <div className="mode">
-                <span id="mode-label" className="strong">Mode</span>
-                <div role="radiogroup" aria-labelledby="mode-label" className="segmented">
-                  {(["targeted", "all"] as const).map((m) => (
-                    <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}>
-                      {MODE_LABEL[m]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="toolbar-text">
-                <p className="muted">
-                  {mode === "targeted"
-                    ? "Retire seulement les mentions d'IA et l'historique de retouche. Garde le copyright, l'appareil et les couleurs."
-                    : "Retire toutes les infos du fichier. Garde les couleurs et l'orientation."}
-                </p>
-                {mode === "targeted" && (
-                  <label className="check">
-                    <input type="checkbox" checked={removeSoftware} onChange={(e) => setRemoveSoftware(e.target.checked)} />
-                    Effacer aussi le nom du logiciel d'export (signal possible, non confirmé)
-                  </label>
+                {confirming && (
+                  <Confirm
+                    count={needsAck.length}
+                    wanted={wanted.length}
+                    ready={ready.length}
+                    onAll={() => { setItems((l) => l.map((i) => ({ ...i, acknowledged: true }))); runClean(wanted); }}
+                    onReady={() => runClean(ready)}
+                    onCancel={() => setConfirming(false)}
+                  />
                 )}
+
+                <Causes items={items} />
+
+                <Panel id="files" title="Photos" count={items.length}>
+                  <ul className="files">
+                    {items.map((item) => (
+                      <FileRow key={item.id} item={item} mode={mode} onChange={(patch) => update(item.id, patch)} />
+                    ))}
+                  </ul>
+                </Panel>
+                <Notice />
               </div>
-              <button type="button" className="btn btn-primary" disabled={wanted.length === 0 || busy || loading > 0 || items.some((i) => !i.report && !i.error)} onClick={requestClean}>
-                {busy ? "Nettoyage…" : wanted.length === 0 ? "Rien à nettoyer" : `Nettoyer ${wanted.length} photo${wanted.length > 1 ? "s" : ""}`}
+
+              <aside className="side" aria-label="Réglages du nettoyage">
+                <section className="pnl">
+                  <header className="pnl-head"><h2>Nettoyage</h2></header>
+                  <div className="pnl-body side-body">
+                    <div className="field">
+                      <span id="mode-label" className="field-label">Mode</span>
+                      <div role="radiogroup" aria-labelledby="mode-label" className="segmented">
+                        {(["targeted", "all"] as const).map((m) => (
+                          <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}>
+                            {MODE_LABEL[m]}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <p className="side-text">
+                      {mode === "targeted"
+                        ? "Retire seulement les mentions d'IA et l'historique de retouche. Garde le copyright, l'appareil et les couleurs."
+                        : "Retire toutes les infos du fichier. Garde les couleurs et l'orientation."}
+                    </p>
+                    {mode === "targeted" && (
+                      <label className="check">
+                        <input type="checkbox" checked={removeSoftware} onChange={(e) => setRemoveSoftware(e.target.checked)} />
+                        <span>Effacer aussi le nom du logiciel d'export <span className="muted">(signal possible, non confirmé)</span></span>
+                      </label>
+                    )}
+                    <button type="button" className="btn btn-primary btn-wide" disabled={wanted.length === 0 || busy || analysing} onClick={requestClean}>
+                      {cleanLabel}
+                    </button>
+                    <button type="button" className="btn btn-quiet btn-wide" onClick={() => input.current?.click()}><Plus />Ajouter des photos</button>
+                  </div>
+                </section>
+              </aside>
+            </div>
+            <div className="mobile-bar">
+              <button type="button" className="btn btn-primary btn-wide" disabled={wanted.length === 0 || busy || analysing} onClick={requestClean}>
+                {cleanLabel}
               </button>
-            </section>
-
-            {confirming && (
-              <section className="panel confirm" role="alertdialog" aria-labelledby="confirm-title">
-                <h2 id="confirm-title">{needsAck.length} photo{needsAck.length > 1 ? "s déclarent" : " déclare"} une retouche par IA générative</h2>
-                <p>
-                  Ces photos contiennent une vraie retouche faite par IA. provenote retire la mention, pas la retouche. Pour un fichier sans mention, vous pouvez
-                  aussi refaire la retouche sans IA et réexporter.
-                </p>
-                <div className="row-8">
-                  <button type="button" className="btn btn-primary" onClick={() => { setItems((l) => l.map((i) => ({ ...i, acknowledged: true }))); runClean(wanted); }}>
-                    Tout accepter et nettoyer {wanted.length} photo{wanted.length > 1 ? "s" : ""}
-                  </button>
-                  {ready.length > 0 && (
-                    <button type="button" className="btn btn-outline" onClick={() => runClean(ready)}>Nettoyer seulement les {ready.length} autre{ready.length > 1 ? "s" : ""}</button>
-                  )}
-                  <button type="button" className="btn btn-outline" onClick={() => setConfirming(false)}>Annuler</button>
-                </div>
-              </section>
-            )}
-
-            <Causes items={items} />
-
-            <ul className="files">
-              {items.map((item) => (
-                <FileCard key={item.id} item={item} mode={mode} onChange={(patch) => update(item.id, patch)} />
-              ))}
-            </ul>
-            <Notice />
+            </div>
           </>
         ) : (
-          <Cleaned items={items.filter((i) => i.result)} onBack={() => setView("audit")} onAdd={() => input.current?.click()} />
+          <Cleaned items={cleaned} onBack={() => setView("audit")} onAdd={() => input.current?.click()} />
         )}
       </main>
-      <footer className="wrap foot muted">
+      <footer className="foot">
         <span>provenote est gratuit et open source (licence MIT).</span>
         <a href="https://github.com/sakuga-software/provenote">Code source</a>
         <span>Existe aussi en app macOS.</span>
@@ -214,26 +225,89 @@ export function App() {
   );
 }
 
+const STEPS = ["Comprendre", "Nettoyer", "Vérifier"] as const;
+
+function Steps({ step, canVerify, onAudit, onVerify }: { step: number; canVerify: boolean; onAudit: () => void; onVerify: () => void }) {
+  return (
+    <nav className="steps" aria-label="Étapes">
+      <ol>
+        {STEPS.map((label, i) => {
+          const n = i + 1;
+          const current = step === n;
+          const action = n === 1 && step === 3 ? onAudit : n === 3 && canVerify && step !== 3 ? onVerify : null;
+          return (
+            <li key={label} aria-current={current ? "step" : undefined} className={current ? "step-current" : undefined}>
+              {action ? <button type="button" onClick={action}>{label}</button> : <span>{label}</span>}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
+function Confirm({ count, wanted, ready, onAll, onReady, onCancel }: { count: number; wanted: number; ready: number; onAll: () => void; onReady: () => void; onCancel: () => void }) {
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => title.current?.focus(), []);
+  return (
+    <section className="pnl confirm" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+      <div className="pnl-body stack">
+        <h2 id="confirm-title" ref={title} tabIndex={-1}>
+          <i className="swatch swatch-danger" aria-hidden="true" />
+          {count} photo{count > 1 ? "s déclarent" : " déclare"} une retouche par IA générative
+        </h2>
+        <p id="confirm-text" className="prose">
+          Ces photos contiennent une vraie retouche faite par IA. provenote retire la mention, pas la retouche. Pour un fichier sans mention, vous pouvez
+          aussi refaire la retouche sans IA et réexporter.
+        </p>
+        <div className="row">
+          <button type="button" className="btn btn-primary" onClick={onAll}>Tout accepter et nettoyer {plural(wanted, "photo", "photos")}</button>
+          {ready > 0 && <button type="button" className="btn btn-quiet" onClick={onReady}>Nettoyer seulement les {ready} autre{ready > 1 ? "s" : ""}</button>}
+          <button type="button" className="btn btn-quiet" onClick={onCancel}>Annuler</button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Empty({ dragging, onPick }: { dragging: boolean; onPick: () => void }) {
   return (
     <div className="empty">
-      <div className="stack-12 intro">
-        <h1 className="hero">Vos photos sont étiquetées « IA » ? Voyez pourquoi.</h1>
+      <div className="empty-main">
+        <h1 className="hero">Vos photos sont étiquetées « IA » ? Voyez pourquoi.</h1>
         <p className="lead">
           provenote lit les informations cachées dans vos fichiers, vous dit en clair pourquoi Instagram peut les étiqueter « Info IA », et écrit une copie
           sans cette mention, sans toucher un seul pixel.
         </p>
+        <button type="button" className={`well${dragging ? " well-over" : ""}`} onClick={onPick}>
+          <span className="well-title">{dragging ? "Déposez pour analyser" : "Déposez vos photos ici"}</span>
+          <span className="btn btn-primary" aria-hidden="true">Choisir des photos</span>
+          <span className="well-hint">JPEG, PNG, WebP, HEIC</span>
+        </button>
       </div>
-      <button type="button" className={`drop${dragging ? " drop-over" : ""}`} onClick={onPick}>
-        <Upload />
-        <span className="drop-title">{dragging ? "Déposez pour analyser" : "Déposez vos photos ici"}</span>
-        <span className="muted">ou cliquez pour choisir · JPEG, PNG, WebP, HEIC</span>
-      </button>
-      <ul className="facts">
-        <li><strong>100 % local.</strong> Les fichiers ne quittent pas cet ordinateur. Testez en mode avion.</li>
-        <li><strong>Sans perte.</strong> Les données image sont recopiées à l'octet près, avec l'empreinte pour preuve.</li>
-        <li><strong>Copie, jamais l'original.</strong> Vous téléchargez une copie nettoyée.</li>
-      </ul>
+
+      <section className="pnl sample" aria-labelledby="sample-title">
+        <header className="pnl-head">
+          <h2 id="sample-title">Ce que provenote lit</h2>
+          <span className="pnl-count">Exemple</span>
+        </header>
+        <div className="pnl-body stack">
+          <p className="sample-file">
+            <span>export-lightroom.jpg</span>
+            <span className="muted">4,81 Mo</span>
+          </p>
+          <SampleMap />
+          <p className="side-text">
+            L'outil Supprimer de Lightroom a écrit « modifié avec de l'IA générative » dans les Content Credentials. C'est ce bloc qu'Instagram lit.
+          </p>
+          <dl className="meta">
+            <dt>Traitement</dt><dd>Dans ce navigateur. Testez en mode avion.</dd>
+            <dt>Pixels</dt><dd>Recopiés à l'octet près, avec l'empreinte pour preuve.</dd>
+            <dt>Originaux</dt><dd>Jamais modifiés. Vous téléchargez une copie.</dd>
+          </dl>
+        </div>
+      </section>
+
       <Notice />
     </div>
   );
@@ -242,15 +316,49 @@ function Empty({ dragging, onPick }: { dragging: boolean; onPick: () => void }) 
 function Notice() {
   return (
     <p className="notice">
-      <strong>Avant de publier.</strong> Le nettoyage ne retire pas les filigranes invisibles inscrits dans les pixels (SynthID, TrustMark). Instagram et d'autres
-      peuvent aussi analyser l'image elle-même : la disparition de l'étiquette n'est pas garantie. Si l'image contient une vraie retouche générative, le dire reste
-      votre choix et votre responsabilité.
+      <Info />
+      <span>
+        <strong>Avant de publier.</strong> Le nettoyage ne retire pas les filigranes invisibles inscrits dans les pixels (SynthID, TrustMark). Instagram et
+        d'autres peuvent aussi analyser l'image elle-même : la disparition de l'étiquette n'est pas garantie. Si l'image contient une vraie retouche
+        générative, le dire reste votre choix et votre responsabilité.
+      </span>
     </p>
   );
 }
 
-function Badge({ tone, children }: { tone: string; children: React.ReactNode }) {
-  return <span className={`badge badge-${tone}`}>{children}</span>;
+function Panel({ id, title, count, children }: { id: string; title: string; count: React.ReactNode; children: React.ReactNode }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <section className="pnl" aria-labelledby={`${id}-title`}>
+      <header className="pnl-head">
+        <h2 id={`${id}-title`}>
+          <button type="button" className="pnl-toggle" aria-expanded={open} aria-controls={`${id}-body`} onClick={() => setOpen(!open)}>
+            <Disclosure open={open} />
+            {title}
+          </button>
+        </h2>
+        <span className="pnl-count">{count}</span>
+      </header>
+      <div id={`${id}-body`} hidden={!open}>{children}</div>
+    </section>
+  );
+}
+
+function Label({ tone, children }: { tone: Tone; children: React.ReactNode }) {
+  return (
+    <span className={`label label-${tone}`}>
+      <i className={`swatch swatch-${tone}`} aria-hidden="true" />
+      {children}
+    </span>
+  );
+}
+
+function Cell({ src, name, tone }: { src: string; name: string; tone?: Tone }) {
+  return (
+    <span className={`cell${tone ? ` cell-${tone}` : ""}`} title={name}>
+      <img src={src} alt={name} onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
+    </span>
+  );
 }
 
 function Causes({ items }: { items: Item[] }) {
@@ -265,71 +373,88 @@ function Causes({ items }: { items: Item[] }) {
   const clean = items.filter((i) => i.report && i.report.causes.length === 0);
   if (!sorted.length && !clean.length) return null;
   return (
-    <section className="causes" aria-label="Pourquoi Instagram peut les étiqueter">
-      {sorted.length > 0 && <h2>Pourquoi Instagram peut les étiqueter</h2>}
-      {sorted.map(({ cause, items: group }) => (
-        <article key={cause.id} className={`panel cause cause-${LEVEL[cause.level].tone}`}>
-          <h3>{cause.title}</h3>
-          <p className={`small strong tone-${LEVEL[cause.level].tone}`}>{group.length} photo{group.length > 1 ? "s" : ""} · {LEVEL[cause.level].label}</p>
-          <div className="strip">{group.map((i) => <img key={i.id} src={i.preview} alt={i.file.name} title={i.file.name} />)}</div>
-          <p>{cause.explanation}</p>
-          {cause.fix && <p className="fix"><strong>La vraie solution :</strong> {cause.fix}</p>}
-          {cause.evidence.length > 0 && <p className="chips">{cause.evidence.map((e) => <span key={e}>{e}</span>)}</p>}
-        </article>
-      ))}
-      {clean.length > 0 && (
-        <article className="panel cause cause-ok">
-          <h3>{clean.length} photo{clean.length > 1 ? "s" : ""} sans mention d'IA</h3>
-          <div className="strip">{clean.map((i) => <img key={i.id} src={i.preview} alt={i.file.name} title={i.file.name} />)}</div>
-          <p className="muted">Rien à retirer pour l'étiquette. Si Instagram les étiquette quand même, la cause n'est pas dans le fichier : la plateforme a pu analyser l'image elle-même.</p>
-        </article>
-      )}
-    </section>
+    <Panel id="causes" title="Pourquoi Instagram peut les étiqueter" count={plural(sorted.length, "cause", "causes")}>
+      <div className="causes">
+        {sorted.map(({ cause, items: group }) => {
+          const tone = LEVEL[cause.level].tone;
+          return (
+            <article key={cause.id} className="cause">
+              <div className="cause-text">
+                <h3>{cause.title}</h3>
+                <p className="cause-meta"><Label tone={tone}>{LEVEL[cause.level].label}</Label><span className="muted">{plural(group.length, "photo", "photos")}</span></p>
+                <p className="prose">{cause.explanation}</p>
+                {cause.fix && (
+                  <div className="fix">
+                    <p className="fix-title">La vraie solution</p>
+                    <p className="prose">{cause.fix}</p>
+                  </div>
+                )}
+                {cause.evidence.length > 0 && <ul className="evidence">{cause.evidence.map((e) => <li key={e}>{e}</li>)}</ul>}
+              </div>
+              <div className="cells">{group.map((i) => <Cell key={i.id} src={i.preview} name={i.file.name} tone={tone} />)}</div>
+            </article>
+          );
+        })}
+        {clean.length > 0 && (
+          <article className="cause">
+            <div className="cause-text">
+              <h3>{plural(clean.length, "photo sans mention d'IA", "photos sans mention d'IA")}</h3>
+              <p className="cause-meta"><Label tone="ok">Rien à retirer</Label></p>
+              <p className="prose muted">Rien à retirer pour l'étiquette. Si Instagram les étiquette quand même, la cause n'est pas dans le fichier : la plateforme a pu analyser l'image elle-même.</p>
+            </div>
+            <div className="cells">{clean.map((i) => <Cell key={i.id} src={i.preview} name={i.file.name} tone="ok" />)}</div>
+          </article>
+        )}
+      </div>
+    </Panel>
   );
 }
 
-function FileCard({ item, mode, onChange }: { item: Item; mode: CleanMode; onChange: (patch: Partial<Item>) => void }) {
+function FileRow({ item, mode, onChange }: { item: Item; mode: CleanMode; onChange: (patch: Partial<Item>) => void }) {
   const { report } = item;
   const verdict = report ? VERDICT[report.verdict] : null;
   const cause = report?.causes[0];
   const credit = report && (report.credits.copyright ?? report.credits.author);
+  const detailId = `detail-${item.id}`;
   return (
-    <li className={`panel file${item.expanded ? " file-open" : ""}`}>
+    <li className={`file${item.expanded ? " file-open" : ""}`}>
       <div className="file-row">
         {report && !item.result && (mode === "all" || needsAction(report)) ? (
           <input type="checkbox" checked={item.selected} onChange={(e) => onChange({ selected: e.target.checked })} aria-label={`Inclure ${item.file.name} dans le nettoyage`} />
         ) : (
           <span className="check-slot" />
         )}
-        <img className="thumb" src={item.preview} alt="" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
+        <span className={`cell cell-sm${verdict && !item.error ? ` cell-${item.result ? "ok" : verdict.tone}` : ""}`}><img src={item.preview} alt="" onError={(e) => (e.currentTarget.style.visibility = "hidden")} /></span>
         <div className="file-name">
-          <span className="mono strong">{item.file.name}</span>
-          <span className="small muted">{report ? FORMAT_LABEL[report.format] : "…"} · {formatSize(item.file.size)}</span>
+          <span className="name">{item.file.name}</span>
+          <span className="small muted tabular">{report ? FORMAT_LABEL[report.format] : "…"} · {formatSize(item.file.size)}</span>
         </div>
-        {item.error ? (
-          <Badge tone="info">Illisible</Badge>
-        ) : item.result ? (
-          <Badge tone="ok"><Check />Copie prête</Badge>
-        ) : verdict ? (
-          <Badge tone={verdict.tone}>{verdict.tone === "ok" ? <Check /> : <Alert />}{verdict.label}</Badge>
-        ) : (
-          <span className="muted small">Analyse…</span>
-        )}
-        <span className="file-summary small">{item.error ?? (cause ? cause.short : report ? "Rien à retirer" : "")}</span>
+        <div className="file-state">
+          {item.error ? (
+            <Label tone="info">Illisible</Label>
+          ) : item.result ? (
+            <Label tone="ok">Copie prête</Label>
+          ) : verdict ? (
+            <Label tone={verdict.tone}>{verdict.label}</Label>
+          ) : (
+            <span className="muted small">Analyse…</span>
+          )}
+          <span className="file-summary small">{item.error ?? (cause ? cause.short : report ? "Rien à retirer" : "")}</span>
+        </div>
         {report && (
-          <button type="button" className="icon-btn" aria-expanded={item.expanded} aria-label={item.expanded ? "Masquer le détail" : `Afficher le détail de ${item.file.name}`} onClick={() => onChange({ expanded: !item.expanded })}>
-            <Chevron up={item.expanded} />
+          <button type="button" className="icon-btn" aria-expanded={item.expanded} aria-controls={detailId} aria-label={item.expanded ? `Masquer le détail de ${item.file.name}` : `Afficher le détail de ${item.file.name}`} onClick={() => onChange({ expanded: !item.expanded })}>
+            <Disclosure open={item.expanded} />
           </button>
         )}
       </div>
 
       {item.expanded && report && (
-        <div className="file-detail">
+        <div className="file-detail" id={detailId}>
           {report.causes.map((c) => (
-            <div key={c.id} className={`callout callout-inline cause-${LEVEL[c.level].tone}`}>
-              <p><strong>{c.title}</strong></p>
-              <p>{c.explanation}</p>
-              {c.fix && <p><strong>La vraie solution :</strong> {c.fix}</p>}
+            <div key={c.id} className="note">
+              <p className="note-title"><i className={`swatch swatch-${LEVEL[c.level].tone}`} aria-hidden="true" />{c.title}</p>
+              <p className="prose">{c.explanation}</p>
+              {c.fix && <p className="prose"><strong>La vraie solution :</strong> {c.fix}</p>}
             </div>
           ))}
           {report.verdict === "generative" && !item.result && (
@@ -338,15 +463,16 @@ function FileCard({ item, mode, onChange }: { item: Item; mode: CleanMode; onCha
               Retirer la mention quand même pour cette photo
             </label>
           )}
-          <p className="small muted">
-            {credit ? <>Copyright gardé : <strong>{credit}</strong></> : "Aucun copyright dans ce fichier. Vous pouvez l'ajouter dans Lightroom, panneau Métadonnées, avant l'export."}
-          </p>
+          <dl className="meta">
+            <dt>Copyright</dt>
+            <dd>{credit ? <>Gardé : <strong>{credit}</strong></> : "Aucun copyright dans ce fichier. Vous pouvez l'ajouter dans Lightroom, panneau Métadonnées, avant l'export."}</dd>
+          </dl>
           <FileMap report={report} mode={mode} caption="Ce que contient le fichier" />
           {report.warnings.map((w) => (
-            <p key={w} className="callout"><Info />{w}</p>
+            <p key={w} className="note note-row"><Info />{w}</p>
           ))}
           <details>
-            <summary>Détails techniques</summary>
+            <summary><Disclosure open={false} />Détails techniques</summary>
             <Findings findings={report.findings} mode={mode} />
           </details>
         </div>
@@ -373,7 +499,7 @@ function Findings({ findings, mode }: { findings: Finding[]; mode: CleanMode }) 
           {findings.map((f, i) => (
             <tr key={i}>
               <th scope="row">
-                <div className="stack-4">
+                <div className="stack-tight">
                   <span className="strong">{f.title}</span>
                   {f.detail && <span className="mono small detail">{f.detail}</span>}
                   <span className="muted">{EXPLAIN[f.kind]}</span>
@@ -381,7 +507,7 @@ function Findings({ findings, mode }: { findings: Finding[]; mode: CleanMode }) 
               </th>
               <td className="mono small">{f.location}</td>
               <td>{f.tool ?? "—"}</td>
-              <td><Badge tone={EFFECT[f.severity].tone}>{EFFECT[f.severity].label}</Badge></td>
+              <td><Label tone={EFFECT[f.severity].tone}>{EFFECT[f.severity].label}</Label></td>
               <td className={f.removedBy.includes(mode) ? "strong" : "muted"}>{fate(f, mode)}</td>
             </tr>
           ))}
@@ -418,69 +544,83 @@ function Cleaned({ items, onBack, onAdd }: { items: Item[]; onBack: () => void; 
   };
   return (
     <>
-      <div className="heading-row">
-        <div className="stack-6">
-          <h1>{items.length} copie{items.length > 1 ? "s" : ""} prête{items.length > 1 ? "s" : ""}</h1>
-          <p className="muted">Les originaux n'ont pas changé. Les copies gardent le nom d'origine.</p>
-        </div>
-        <div className="row-8">
-          <button type="button" className="btn btn-outline" onClick={onBack}>Retour</button>
-          <button type="button" className="btn btn-outline" onClick={onAdd}><Plus />Autres photos</button>
-        </div>
+      <div className="title-row">
+        <h1>{plural(items.length, "copie prête", "copies prêtes")}</h1>
+        <p className="muted">Les originaux n'ont pas changé. Les copies gardent le nom d'origine.</p>
       </div>
-      <section className="panel save-all">
-        <button type="button" className="btn btn-primary" onClick={downloadZip}><Download />Tout télécharger (.zip)</button>
-        {canPickFolder && (
-          <button type="button" className="btn btn-outline" onClick={() => saveToFolder(items).then((n) => n && setSaved(`${n} copie${n > 1 ? "s" : ""} enregistrée${n > 1 ? "s" : ""} dans le dossier choisi.`)).catch(() => {})}>
-            Enregistrer dans un dossier…
-          </button>
-        )}
-        {saved && <span className="small strong tone-ok">{saved}</span>}
-      </section>
-      {allIdentical && (
-        <p className="proof"><Check /><span><strong>Vos photos sont identiques à l'octet près</strong> : aucune perte de qualité. Seules les infos cachées ont changé.</span></p>
-      )}
-      <ul className="files">
-        {items.map((item) => {
-          const r = item.result!;
-          return (
-            <li key={item.id} className="panel file-result">
-              <div className="file-row">
-                <img className="thumb" src={item.output!.url} alt="" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
-                <div className="file-name">
-                  <span className="mono strong">{item.file.name}</span>
-                  <span className="small muted">{formatSize(item.file.size)} → {formatSize(r.bytes.length)} · {r.removed.length} élément{r.removed.length > 1 ? "s" : ""} retiré{r.removed.length > 1 ? "s" : ""}</span>
-                </div>
-                <Badge tone={VERDICT[r.after.verdict].tone}>{VERDICT[r.after.verdict].tone === "ok" ? <Check /> : <Alert />}{VERDICT[r.after.verdict].label}</Badge>
-                <a className="btn btn-outline" href={item.output!.url} download={item.file.name}><Download />Télécharger</a>
-              </div>
-              <details className="file-detail">
-                <summary>Preuve et détails</summary>
-                <div className="maps">
-                  <FileMap report={r.before} mode={r.mode} caption="Avant" interactive={false} />
-                  <FileMap report={r.after} mode={r.mode} caption="Après" interactive={false} />
-                </div>
-                <dl className="hashes mono small">
-                  <dt>Empreinte SHA-256 des pixels, avant</dt><dd>{r.before.imageDigest}</dd>
-                  <dt>Après</dt><dd>{r.after.imageDigest} {r.imageDataIdentical ? "✓ identique" : "≠ différente"}</dd>
-                  {item.output!.decodes !== null && (<><dt>Affichage</dt><dd>{item.output!.decodes ? "le navigateur affiche bien la copie" : "le navigateur n'affiche pas la copie"}</dd></>)}
-                </dl>
-                <div className="lists">
-                  <section>
-                    <h2>Retiré ({r.removed.length})</h2>
-                    <ul>{r.removed.map((f, i) => <li key={i}><span className="strong">{f.title}</span> <span className="mono small muted">{f.location}</span></li>)}</ul>
-                  </section>
-                  <section>
-                    <h2>Gardé ({r.kept.length})</h2>
-                    <ul>{r.kept.length ? r.kept.map((f, i) => <li key={i}><span className="strong">{f.title}</span> <span className="mono small muted">{f.location}</span></li>) : <li className="muted">Rien d'autre que la photo et son profil de couleur.</li>}</ul>
-                  </section>
-                </div>
-              </details>
-            </li>
-          );
-        })}
-      </ul>
-      <Notice />
+      <div className="workspace">
+        <div className="content">
+          {allIdentical && (
+            <p className="proof"><Check /><span><strong>Vos photos sont identiques à l'octet près</strong> : aucune perte de qualité. Seules les infos cachées ont changé.</span></p>
+          )}
+          <Panel id="copies" title="Copies" count={items.length}>
+            <ul className="files">
+              {items.map((item) => {
+                const r = item.result!;
+                return (
+                  <li key={item.id} className="file">
+                    <div className="file-row file-row-copy">
+                      <span className={`cell cell-sm cell-${VERDICT[r.after.verdict].tone}`}><img src={item.output!.url} alt="" onError={(e) => (e.currentTarget.style.visibility = "hidden")} /></span>
+                      <div className="file-name">
+                        <span className="name">{item.file.name}</span>
+                        <span className="small muted tabular">{formatSize(item.file.size)} → {formatSize(r.bytes.length)} · {plural(r.removed.length, "élément retiré", "éléments retirés")}</span>
+                      </div>
+                      <div className="file-state">
+                        <Label tone={VERDICT[r.after.verdict].tone}>{VERDICT[r.after.verdict].label}</Label>
+                      </div>
+                      <a className="btn btn-quiet" href={item.output!.url} download={item.file.name}><Download />Télécharger</a>
+                    </div>
+                    <details className="file-detail">
+                      <summary><Disclosure open={false} />Preuve et détails</summary>
+                      <div className="maps">
+                        <FileMap report={r.before} mode={r.mode} caption="Avant" interactive={false} />
+                        <FileMap report={r.after} mode={r.mode} caption="Après" interactive={false} />
+                      </div>
+                      <dl className="meta meta-wide">
+                        <dt>SHA-256 des pixels, avant</dt><dd className="mono hash">{r.before.imageDigest}</dd>
+                        <dt>Après</dt>
+                        <dd className="mono hash">
+                          {r.after.imageDigest}{" "}
+                          {r.imageDataIdentical ? <span className="verdict tone-ok"><Check />identique</span> : <span className="verdict tone-danger">différente</span>}
+                        </dd>
+                        {item.output!.decodes !== null && (<><dt>Affichage</dt><dd>{item.output!.decodes ? "Le navigateur affiche bien la copie." : "Le navigateur n'affiche pas la copie."}</dd></>)}
+                      </dl>
+                      <div className="lists">
+                        <section>
+                          <h3>Retiré ({r.removed.length})</h3>
+                          <ul>{r.removed.map((f, i) => <li key={i}><span>{f.title}</span> <span className="mono small muted">{f.location}</span></li>)}</ul>
+                        </section>
+                        <section>
+                          <h3>Gardé ({r.kept.length})</h3>
+                          <ul>{r.kept.length ? r.kept.map((f, i) => <li key={i}><span>{f.title}</span> <span className="mono small muted">{f.location}</span></li>) : <li className="muted">Rien d'autre que la photo et son profil de couleur.</li>}</ul>
+                        </section>
+                      </div>
+                    </details>
+                  </li>
+                );
+              })}
+            </ul>
+          </Panel>
+          <Notice />
+        </div>
+
+        <aside className="side side-first" aria-label="Enregistrer les copies">
+          <section className="pnl">
+            <header className="pnl-head"><h2>Enregistrer</h2></header>
+            <div className="pnl-body side-body">
+              <button type="button" className="btn btn-primary btn-wide" onClick={downloadZip}><Download />Tout télécharger (.zip)</button>
+              {canPickFolder && (
+                <button type="button" className="btn btn-quiet btn-wide" onClick={() => saveToFolder(items).then((n) => n && setSaved(`${plural(n, "copie enregistrée", "copies enregistrées")} dans le dossier choisi.`)).catch(() => {})}>
+                  Enregistrer dans un dossier…
+                </button>
+              )}
+              {saved && <p className="small tone-ok" role="status">{saved}</p>}
+              <button type="button" className="btn btn-quiet btn-wide" onClick={onAdd}><Plus />Autres photos</button>
+              <button type="button" className="btn btn-quiet btn-wide" onClick={onBack}>Retour à l'analyse</button>
+            </div>
+          </section>
+        </aside>
+      </div>
     </>
   );
 }
