@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Politique de confidentialité de provenote : vos photos ne quittent jamais votre appareil. Pas de compte, pas de cookie, pas de mesure d'audience." />
+    <link rel="canonical" href="https://provenote.fr/confidentialite" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/legal/legal.css" />
+    <title>Politique de confidentialité · provenote</title>
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="/">provenote</a>
+      <a class="back" href="/">Retour à l'app</a>
+    </header>
+    <main>
+      <h1>Politique de confidentialité</h1>
+      <p class="updated">Mise à jour le 11 décembre 2026.</p>
+      <p class="lead">
+        Vos photos ne quittent jamais votre appareil. provenote n'a pas de compte, pas de cookie, pas de mesure d'audience
+        et aucun traitement sur un serveur.
+      </p>
+
+      <h2>Vos photos restent sur votre appareil</h2>
+      <p>
+        L'app web fonctionne entièrement dans votre navigateur. Elle lit vos photos, les analyse et écrit les copies
+        nettoyées sur votre appareil. Aucune photo, aucune métadonnée et aucun résultat d'analyse n'est envoyé à un serveur.
+      </p>
+      <p>
+        Ce n'est pas seulement une promesse. La politique de sécurité du site (Content Security Policy) contient la règle
+        <code>connect-src 'none'</code>. Avec cette règle, votre navigateur bloque tout envoi réseau de la page : requêtes,
+        envois de formulaire, connexions en continu. Vous pouvez lire cette règle dans le code :
+      </p>
+      <ul>
+        <li>
+          <a href="https://github.com/sakuga-software/provenote/blob/main/apps/web/vite.config.ts#L5-L7">la balise de la page</a>
+          (<code>apps/web/vite.config.ts</code>) ;
+        </li>
+        <li>
+          <a href="https://github.com/sakuga-software/provenote/blob/main/apps/web/nginx/security-headers.conf#L5-L6">l'en-tête HTTP du serveur</a>
+          (<code>apps/web/nginx/security-headers.conf</code>).
+        </li>
+      </ul>
+      <p>Pour vérifier par vous-même : chargez la page, coupez votre connexion, puis nettoyez une photo. Tout fonctionne.</p>
+
+      <h2>Pas de cookie, pas de traceur</h2>
+      <p>
+        Le site ne dépose aucun cookie et n'utilise ni le stockage local du navigateur ni aucun outil de mesure d'audience,
+        de publicité ou de suivi. Les polices sont servies par notre serveur : votre navigateur ne contacte aucun autre site.
+        Il n'y a donc pas de bandeau de consentement.
+      </p>
+
+      <h2>Ce que le serveur voit</h2>
+      <p>
+        Pour vous envoyer les pages du site, le serveur reçoit les requêtes de votre navigateur, comme tout site web. Il
+        les inscrit dans un journal technique. Pour chaque fichier demandé, ce journal contient :
+      </p>
+      <ul>
+        <li>votre adresse IP ;</li>
+        <li>la date et l'heure ;</li>
+        <li>l'adresse de la page ou du fichier demandé, et le code de réponse ;</li>
+        <li>l'identifiant de votre navigateur (User-Agent) ;</li>
+        <li>la page d'où vous venez, si votre navigateur la transmet.</li>
+      </ul>
+      <p>
+        Ce journal ne contient jamais vos photos ni leur contenu : elles ne sont pas envoyées.
+      </p>
+      <dl class="facts">
+        <dt>Responsable</dt>
+        <dd>SAKUGA SOFTWARE, l'éditeur du site (voir les <a href="/mentions-legales">mentions légales</a>).</dd>
+        <dt>Finalités</dt>
+        <dd>Assurer la sécurité du serveur, comprendre une panne, compter les visites dans leur ensemble.</dd>
+        <dt>Base légale</dt>
+        <dd>L'intérêt légitime de l'éditeur à faire fonctionner et à protéger son site (article 6.1.f du RGPD).</dd>
+        <dt>Durée de conservation</dt>
+        <dd>Un an au plus. Le journal est ensuite supprimé automatiquement.</dd>
+        <dt>Lieu</dt>
+        <dd>Un serveur de SAKUGA SOFTWARE, loué à Scaleway et situé en France.</dd>
+        <dt>Accès</dt>
+        <dd>Seuls les administrateurs de SAKUGA SOFTWARE. Le journal n'est ni vendu, ni partagé, ni croisé avec d'autres données.</dd>
+      </dl>
+      <p>
+        Scaleway, l'hébergeur, fournit la machine. SAKUGA SOFTWARE administre le serveur et son journal.
+      </p>
+
+      <h2>Les liens vers d'autres sites</h2>
+      <p>
+        Le site contient des liens vers GitHub (code source, téléchargement de l'app macOS) et vers d'autres sites. Si vous
+        suivez un de ces liens, ce site applique sa propre politique de confidentialité.
+      </p>
+
+      <h2>L'app macOS</h2>
+      <p>
+        L'app macOS Provenote ne contient aucun code réseau : elle ne se connecte à aucun serveur, ne vérifie pas les mises à
+        jour et n'envoie aucune statistique. Vos photos et les copies restent dans vos dossiers. Vous téléchargez l'app sur
+        GitHub, qui applique sa propre politique de confidentialité. macOS peut aussi contacter Apple pour vérifier une app
+        téléchargée : ce contrôle dépend de macOS, pas de Provenote.
+      </p>
+
+      <h2>Vos droits</h2>
+      <p>
+        Le RGPD et la loi Informatique et Libertés vous donnent un droit d'accès, de rectification, d'effacement, de
+        limitation et d'opposition sur les données qui vous concernent. Ici, ces données se limitent au journal technique
+        du serveur. Pour exercer un droit, écrivez à
+        <a href="mailto:contact@sakuga-software.com">contact@sakuga-software.com</a>, avec la date approximative de votre
+        visite et votre adresse IP de l'époque, si vous la connaissez. Sans ces informations, nous ne pouvons pas retrouver
+        vos lignes dans le journal.
+      </p>
+      <p>
+        Si vous pensez que vos droits ne sont pas respectés, vous pouvez déposer une réclamation auprès de la CNIL
+        (Commission nationale de l'informatique et des libertés) :
+        <a href="https://www.cnil.fr/fr/plaintes">cnil.fr/fr/plaintes</a>.
+      </p>
+
+      <h2>Changements</h2>
+      <p>
+        Si le fonctionnement du site change, nous mettons cette page à jour et changeons sa date. L'historique complet de la
+        page est public sur <a href="https://github.com/sakuga-software/provenote/commits/main/apps/web/confidentialite.html">GitHub</a>.
+      </p>
+    </main>
+    <footer class="foot">
+      <div class="foot-inner">
+        <nav aria-label="Informations légales">
+          <a href="/mentions-legales">Mentions légales</a>
+          <a href="/confidentialite" aria-current="page">Confidentialité</a>
+          <a href="/conditions">Conditions d'utilisation</a>
+          <a href="/licences">Licences et crédits</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

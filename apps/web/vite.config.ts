@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
@@ -13,7 +14,14 @@ function contentSecurityPolicy(): Plugin {
   };
 }
 
+const LEGAL_PAGES = ["mentions-legales", "confidentialite", "conditions", "licences"];
+
 export default defineConfig({
   plugins: [react(), contentSecurityPolicy()],
+  build: {
+    rollupOptions: {
+      input: Object.fromEntries(["index", ...LEGAL_PAGES].map((page) => [page, fileURLToPath(new URL(`${page}.html`, import.meta.url))])),
+    },
+  },
   worker: { format: "es" },
 });

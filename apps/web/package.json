@@ -7,9 +7,11 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "licences": "node scripts/licences.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/figtree": "^5.3.1",
     "@fontsource-variable/schibsted-grotesk": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
     "@provenote/core": "workspace:*",

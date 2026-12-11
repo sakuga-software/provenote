@@ -248,6 +248,7 @@ button.map-block:not(:disabled):hover { filter: brightness(1.15); }
 
 .foot { display: flex; gap: 8px 20px; flex-wrap: wrap; padding: 12px 24px; font-size: 13px; color: var(--muted); background: var(--bar); border-top: 1px solid #000; }
 .foot a { color: var(--ink-2); }
+.foot-legal { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-left: auto; }
 
 .mobile-bar { display: none; }
 
