@@ -294,7 +294,7 @@ function Empty({ dragging, onPick }: { dragging: boolean; onPick: () => void }) 
         <div className="pnl-body stack">
           <p className="sample-file">
             <span>export-lightroom.jpg</span>
-            <span className="muted tabular">4,81 Mo</span>
+            <span className="muted">4,81 Mo</span>
           </p>
           <SampleMap />
           <p className="side-text">
