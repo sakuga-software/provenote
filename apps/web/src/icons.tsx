@@ -12,12 +12,6 @@ export const Check = () => (
     <path d="m5 12.5 4.5 4.5L19 7.5" />
   </svg>
 );
-export const Alert = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" {...base} strokeWidth={2.2}>
-    <path d="M12 7v6" />
-    <path d="M12 17v.01" />
-  </svg>
-);
 export const Info = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" {...base} strokeWidth={1.8}>
     <circle cx="12" cy="12" r="9" />
@@ -25,9 +19,9 @@ export const Info = () => (
     <path d="M12 7.5v.01" />
   </svg>
 );
-export const Chevron = ({ up }: { up: boolean }) => (
-  <svg width="18" height="18" viewBox="0 0 24 24" {...base} strokeWidth={1.8}>
-    <path d={up ? "m6 15 6-6 6 6" : "m6 9 6 6 6-6"} />
+export const Disclosure = ({ open }: { open: boolean }) => (
+  <svg className={`disclosure${open ? " disclosure-open" : ""}`} width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+    <path d="M4 2.5 8.5 6 4 9.5Z" fill="currentColor" />
   </svg>
 );
 export const Plus = () => (
@@ -38,10 +32,5 @@ export const Plus = () => (
 export const Download = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" {...base} strokeWidth={1.8}>
     <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
-  </svg>
-);
-export const Upload = () => (
-  <svg width="40" height="40" viewBox="0 0 24 24" {...base} strokeWidth={1.3}>
-    <path d="M12 16V5M7 10l5-5 5 5M5 19h14" />
   </svg>
 );
