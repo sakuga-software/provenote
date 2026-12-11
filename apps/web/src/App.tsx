@@ -220,6 +220,12 @@ export function App() {
         <span>provenote est gratuit et open source (licence MIT).</span>
         <a href="https://github.com/sakuga-software/provenote">Code source</a>
         <span>Existe aussi en app macOS.</span>
+        <nav className="foot-legal" aria-label="Informations légales">
+          <a href="/mentions-legales">Mentions légales</a>
+          <a href="/confidentialite">Confidentialité</a>
+          <a href="/conditions">Conditions d'utilisation</a>
+          <a href="/licences">Licences et crédits</a>
+        </nav>
       </footer>
     </div>
   );
