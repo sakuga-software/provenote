@@ -169,6 +169,7 @@ export function App() {
         }} />
 
       <main id="contenu">
+        <div key={view} className={view === "home" ? undefined : "view"}>
         {view === "home" ? (
           <Landing items={items} dragging={dragging} onPick={pick} onOpen={() => setView("audit")} />
         ) : view === "audit" ? (
@@ -188,6 +189,7 @@ export function App() {
         ) : (
           <Cleaned items={cleaned} onBack={() => setView("audit")} onAdd={pick} />
         )}
+        </div>
       </main>
 
       {dragging && view !== "home" && (

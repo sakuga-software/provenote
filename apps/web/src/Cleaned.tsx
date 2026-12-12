@@ -1,5 +1,5 @@
 import { Button, buttonVariants, toast } from "@heroui/react";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import type { Item } from "./App";
 import { FileMap } from "./FileMap";
 import { AddIcon, Chevron, DownloadIcon, FolderIcon, Mark } from "./icons";
@@ -34,13 +34,13 @@ function downloadZip(items: Item[]) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-function Copy({ item }: { item: Item }) {
+function Copy({ item, index }: { item: Item; index: number }) {
   const [open, setOpen] = useState(false);
   const r = item.result!;
   const verdict = VERDICT[r.after.verdict];
   const id = `proof-${item.id}`;
   return (
-    <li className="file">
+    <li className="file" style={{ "--i": index } as CSSProperties}>
       <div className="file-row file-row-copy">
         <span className={`thumb thumb-sm thumb-${verdict.tone}`}>
           {item.preview && <img src={item.preview} alt="" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />}
@@ -145,9 +145,9 @@ export function Cleaned({ items, onBack, onAdd }: { items: Item[]; onBack: () =>
             </span>
           </p>
         )}
-        <ul className="files">
-          {items.map((item) => (
-            <Copy key={item.id} item={item} />
+        <ul className="files copies">
+          {items.map((item, index) => (
+            <Copy key={item.id} item={item} index={index} />
           ))}
         </ul>
         <Notice />
