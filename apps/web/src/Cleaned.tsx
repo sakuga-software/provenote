@@ -43,7 +43,7 @@ function Copy({ item }: { item: Item }) {
     <li className="file">
       <div className="file-row file-row-copy">
         <span className={`thumb thumb-sm thumb-${verdict.tone}`}>
-          <img src={item.output!.url} alt="" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
+          {item.preview && <img src={item.preview} alt="" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />}
         </span>
         <div className="file-main">
           <span className="file-name">{item.file.name}</span>
