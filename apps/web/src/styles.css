@@ -338,7 +338,6 @@ h1[tabindex]:focus { outline: none; }
 .zone-row .file-name { font-weight: 400; }
 .file-state { flex: 0 0 auto; }
 .file-error { margin: 0 0 0 56px; }
-.chevron { transition: transform 200ms ease; }
 .chevron-open { transform: rotate(180deg); }
 .disclose.button { min-height: 44px; padding-inline: 4px; gap: 6px; font-size: 14px; color: var(--ink-2); }
 .file-detail { padding: 12px 0 8px 56px; display: flex; flex-direction: column; gap: 14px; }
@@ -423,9 +422,53 @@ button.map-block[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--ink); 
   .finding-fate { flex-basis: auto; }
 }
 
+:root {
+  --ease-out: cubic-bezier(0.19, 1, 0.22, 1);
+  --ease-in-out: cubic-bezier(0.645, 0.045, 0.355, 1);
+  --rise: 8px;
+  --pop: 0.94;
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(var(--rise)); } }
+
+.view { animation: fade 220ms ease both; }
+@keyframes fade { from { opacity: 0; } }
+
+.group, .copies .file { animation: rise 360ms var(--ease-out) both; animation-delay: calc(min(var(--i, 0), 8) * 50ms); }
+
+.thumb img { transition: opacity 240ms ease; }
+@starting-style { .thumb img { opacity: 0; } }
+.thumb::after { box-shadow: inset 0 0 0 0 transparent; transition: box-shadow 220ms ease; }
+
+.pill { transition: opacity 200ms ease, transform 200ms var(--ease-out); }
+@starting-style { .pill { opacity: 0; transform: scale(var(--pop)); } }
+
+.zone-icon { transition: transform 220ms var(--ease-out); }
+.zone-over .zone-icon { transform: translateY(-3px); }
+.zone-row { transition: opacity 260ms ease, transform 260ms var(--ease-out); }
+@starting-style { .zone-row { opacity: 0; transform: translateY(calc(var(--rise) / 2)); } }
+.zone-row .mark { transition: opacity 200ms ease, transform 240ms var(--ease-out); }
+@starting-style { .zone-row .mark { opacity: 0; transform: scale(0.8); } }
+.zone-row-state { transition: color 200ms ease; }
+.zone-status > .button { transition: opacity 220ms ease, transform 220ms var(--ease-out), background-color 150ms ease; }
+@starting-style { .zone-status > .button { opacity: 0; transform: translateY(4px); } }
+
+.file-detail { transition: opacity 220ms ease, transform 220ms var(--ease-out); }
+@starting-style { .file-detail { opacity: 0; transform: translateY(-4px); } }
+.chevron { transition: transform 220ms var(--ease-in-out); }
+
+.drop-overlay { transition: opacity 150ms ease, transform 200ms var(--ease-out); }
+@starting-style { .drop-overlay { opacity: 0; transform: scale(0.99); } }
+
+.proof { animation: rise 420ms var(--ease-out) 80ms both; }
+.proof .mark { animation: check-in 480ms var(--ease-out) 200ms both; }
+@keyframes check-in { from { opacity: 0; transform: scale(var(--pop)) rotate(-12deg); } }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  :root { --rise: 0px; --pop: 1; }
+  .proof .mark { animation-name: rise; }
+  .zone-over .zone-icon { transform: none; }
   .spinner { animation: none; border-top-color: var(--ink-3); }
 }
 

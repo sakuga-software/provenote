@@ -4,6 +4,7 @@ import { needsAction, type Item } from "./App";
 import { FileMap } from "./FileMap";
 import { BroomIcon, Chevron, CopyIcon, EraserIcon, FolderIcon, MagicIcon, Mark } from "./icons";
 import { EFFECT, EXPLAIN, FORMAT_LABEL, LEVEL, MODE_LABEL, MODE_TEXT, VERDICT, fate, formatSize, nb, plural, type Tone } from "./text";
+import type { CSSProperties } from "react";
 import { CheckField, Notice, Pill } from "./ui";
 
 const ORDER = { generative: 0, label: 1, provenance: 2 } as const;
@@ -67,12 +68,12 @@ function Groups({ items }: { items: Item[] }) {
   const clean = items.filter((i) => i.report && i.report.causes.length === 0);
   return (
     <>
-      {groups.map(({ cause, items: group }) => {
+      {groups.map(({ cause, items: group }, index) => {
         const level = LEVEL[cause.level];
         const Icon = CAUSE_ICON[cause.id];
         const lightroom = cause.id.startsWith("lightroom");
         return (
-          <section key={cause.id} className="group" aria-labelledby={`g-${cause.id}`}>
+          <section key={cause.id} className="group" style={{ "--i": index } as CSSProperties} aria-labelledby={`g-${cause.id}`}>
             <div className="group-head">
               <h2 id={`g-${cause.id}`} className="group-title">
                 {Icon && <Icon className="group-icon" />}
@@ -99,7 +100,7 @@ function Groups({ items }: { items: Item[] }) {
         );
       })}
       {clean.length > 0 && (
-        <section className="group" aria-labelledby="g-clean">
+        <section className="group" style={{ "--i": groups.length } as CSSProperties} aria-labelledby="g-clean">
           <div className="group-head">
             <h2 id="g-clean" className="group-title">{nb(plural(clean.length, "photo sans mention d'IA", "photos sans mention d'IA"))}</h2>
             <Pill tone="ok">{clean.length > 1 ? "Prêtes à publier" : "Prête à publier"}</Pill>
