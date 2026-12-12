@@ -10,11 +10,12 @@ import { ACCEPT, createIntake } from "./intake";
 import { AddIcon, Logo } from "./icons";
 import { Landing } from "./Landing";
 import { nb, plural } from "./text";
+import { previewUrl } from "./thumbnail";
 
 export interface Item {
   id: number;
   file: File;
-  preview: string;
+  preview?: string;
   /** Fraction of the file read, from 0 to 1. */
   read: number;
   bytes?: Uint8Array;
@@ -82,8 +83,9 @@ export function App() {
     setView((v) => (v === "cleaned" ? "audit" : v));
     for (const file of images) {
       const id = nextId++;
-      const item: Item = { id, file, preview: URL.createObjectURL(file), read: 0, selected: true, acknowledged: false, expanded: false };
+      const item: Item = { id, file, read: 0, selected: true, acknowledged: false, expanded: false };
       setItems((current) => [...current, item]);
+      previewUrl(file).then((preview) => update(id, { preview }));
       readWithProgress(file, (read) => update(id, { read }))
         .then((bytes) => {
           update(id, { bytes, read: 1 });

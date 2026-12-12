@@ -57,7 +57,7 @@ function copyNames(items: Item[]) {
 function Thumb({ item, tone }: { item: Item; tone: Tone }) {
   return (
     <span className={`thumb thumb-${tone}`}>
-      <img src={item.preview} alt={item.file.name} onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
+      {item.preview && <img src={item.preview} alt={item.file.name} onError={(e) => (e.currentTarget.style.visibility = "hidden")} />}
     </span>
   );
 }
@@ -147,7 +147,7 @@ function FileRow({ item, mode, onChange }: { item: Item; mode: CleanMode; onChan
           {selectable && <CheckField isSelected={item.selected} onChange={(selected) => onChange({ selected })} label={`Inclure ${item.file.name} dans le nettoyage`} />}
         </span>
         <span className={`thumb thumb-sm${verdict ? ` thumb-${item.result ? "ok" : verdict.tone}` : ""}`}>
-          <img src={item.preview} alt="" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
+          {item.preview && <img src={item.preview} alt="" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />}
         </span>
         <div className="file-main">
           <span className="file-name">{item.file.name}</span>
