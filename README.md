@@ -4,19 +4,19 @@
 
 **Vos vraies photos sont étiquetées « Info IA » sur Instagram ? provenote vous dit pourquoi, en clair, et écrit des copies sans cette mention. Les pixels restent identiques à l'octet près.**
 
-Gratuit, open source (MIT), 100 % local. Une app macOS native et une app web, sur un même moteur.
+Gratuit, open source (MIT), 100 % local. Une app web sur **[provenote.fr](https://provenote.fr)** et une app macOS native, sur un même moteur.
 
 [![Dernière version](https://img.shields.io/github/v/release/sakuga-software/provenote?label=t%C3%A9l%C3%A9charger)](https://github.com/sakuga-software/provenote/releases/latest)
 [![CI](https://github.com/sakuga-software/provenote/actions/workflows/ci.yml/badge.svg)](https://github.com/sakuga-software/provenote/actions/workflows/ci.yml)
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
-![provenote : analyse de 8 photos, causes en clair, carte du fichier, nettoyage du lot en un clic](docs/demo.gif)
+![provenote.fr : dépôt de 8 photos, causes en clair, nettoyage du lot en un clic, copies prêtes à publier](docs/demo.gif)
 
 <sub>Démo de l'app web sur 8 photos Unsplash. Les mentions d'IA ont été ajoutées pour la démo : voir [Crédits](#crédits).</sub>
 
 ## En trois étapes
 
-1. **Comprendre.** Déposez vos photos ou un dossier. provenote les regroupe par cause, avec des phrases simples : « L'outil Supprimer de Lightroom a utilisé l'IA générative », sur quelles photos, quand, avec quel logiciel, et **la vraie solution** pour que l'export suivant n'ait plus la mention.
+1. **Comprendre.** Déposez vos photos ou un dossier, avec une barre de progression par fichier. provenote les regroupe par cause, avec des phrases simples : « L'outil Supprimer de Lightroom a utilisé l'IA générative », sur quelles photos, quand, avec quel logiciel, et **la vraie solution** pour que l'export suivant n'ait plus la mention.
 2. **Nettoyer le lot.** Un bouton, une seule confirmation pour tout le lot. Les copies vont dans un dossier `provenote` à côté des photos (ou le dossier de votre choix). Les originaux ne changent jamais.
 3. **Vérifier.** Pour chaque copie, provenote compare l'empreinte SHA-256 des pixels avant et après : elles sont identiques, il n'y a aucune recompression. Le copyright et l'auteur restent dans la copie.
 
@@ -49,14 +49,16 @@ Ensuite, glissez des photos ou un dossier dans la fenêtre, ou faites « Ouvrir 
 
 ### Web
 
-L'app web n'est pas encore hébergée. Pour la lancer chez vous :
+Ouvrez **[provenote.fr](https://provenote.fr)** et déposez vos photos. Rien à installer, et les photos ne quittent pas le navigateur.
+
+L'app web propose « Tout télécharger (.zip) », et sous Chrome ou Edge « Enregistrer dans un dossier… ». Elle lit les gros fichiers d'appareil photo : pour un fichier de plus de 1,5 Mo, la page affiche une miniature légère au lieu de l'image entière.
+
+Pour la lancer chez vous :
 
 ```sh
 pnpm install
 pnpm --filter @provenote/web dev
 ```
-
-Elle propose « Tout télécharger (.zip) », et sous Chrome ou Edge « Enregistrer dans un dossier… ».
 
 ## Ce que provenote cherche
 
@@ -71,7 +73,7 @@ Elle propose « Tout télécharger (.zip) », et sous Chrome ou Edge « Enregist
 Deux modes de nettoyage :
 
 - **Mention IA seulement** (par défaut) retire les mentions d'IA et l'historique de retouche. Il garde le copyright, l'auteur, l'EXIF de l'appareil, le profil de couleur et l'orientation.
-- **Toutes les infos** retire toutes les métadonnées, sauf le profil de couleur et l'orientation.
+- **Toutes les métadonnées** retire toutes les métadonnées, sauf le profil de couleur et l'orientation.
 
 Formats : JPEG, PNG, WebP, HEIC/HEIF.
 
@@ -90,7 +92,7 @@ Rien ne quitte votre ordinateur. L'app macOS n'a aucun code réseau. L'app web f
 
 ```
 packages/core   Moteur TypeScript sans dépendance : analyse, causes en clair, réécriture octet par octet.
-apps/web        Vite + React. Le moteur tourne dans un Web Worker.
+apps/web        Vite + React, HeroUI et Uppy. Le moteur et les miniatures tournent dans des Web Workers.
 apps/macos      SwiftUI. Le même moteur tourne dans JavaScriptCore, fourni par macOS.
 ```
 
@@ -109,13 +111,15 @@ Le moteur ne décode jamais l'image. Il réécrit seulement les blocs de métado
 
 `scripts/make-fixtures.sh` régénère les images de test. `scripts/make-demo.sh` régénère les photos de la démo.
 
+L'app web est déployée sur provenote.fr par Dokploy à chaque push sur `main` (image nginx, `apps/web/Dockerfile`). Les pages légales sont des pages HTML statiques dans `apps/web`. `pnpm --filter @provenote/web licences` régénère la liste des licences.
+
 Vous avez un fichier étiqueté par une plateforme ? Ouvrez une [issue](https://github.com/sakuga-software/provenote/issues) avec l'audit (pas besoin de l'image). Les exports réels sont les meilleurs cas de test.
 
 ## Crédits
 
 Photos de la démo, sous [licence Unsplash](https://unsplash.com/license) : Roksolana Zasiadko, Roberto Nickson, Alexander Shustov, Lechon Kirb, Sunset Girl, Benjamin Combs, Jennifer Trovato. Les Content Credentials de la démo sont fictives : `scripts/make-demo.sh` les signe avec le certificat de test de `c2patool`.
 
-La page d'accueil de l'app web montre la photo de Roberto Nickson (Unsplash) de cette démo.
+La page d'accueil de l'app web montre la photo de Roberto Nickson (Unsplash) de cette démo. Les licences de toutes les dépendances sont sur [provenote.fr/licences](https://provenote.fr/licences).
 
 Icônes de l'app web : [Solar](https://github.com/480-Design/Solar-Icon-Set) de 480 Design, licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
@@ -123,4 +127,4 @@ Les images de test `adobe-*` viennent de [c2pa-org/public-testfiles](https://git
 
 ## Licence
 
-MIT.
+MIT. Éditeur : Sakuga Software, voir les [mentions légales](https://provenote.fr/mentions-legales).
