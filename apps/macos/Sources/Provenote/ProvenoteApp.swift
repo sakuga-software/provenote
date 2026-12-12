@@ -35,6 +35,9 @@ struct ProvenoteApp: App {
                 Button("Ouvrir des photos…") { openPanel() }
                     .keyboardShortcut("o")
             }
+            CommandGroup(replacing: .help) {
+                Link("Politique de confidentialité", destination: URL(string: "https://provenote.fr/confidentialite")!)
+            }
         }
 
         Settings {
