@@ -16,6 +16,11 @@ COPY packages/core packages/core
 RUN pnpm --filter @provenote/web build
 
 FROM ${NGINX_IMAGE}
+# The upstream image has old Alpine packages (SEC-50).
+# Remove these three lines when upstream publishes a newer image.
+USER root
+RUN apk upgrade --no-cache
+USER 101
 LABEL org.opencontainers.image.title="provenote web" \
   org.opencontainers.image.source="https://github.com/sakuga-software/provenote" \
   org.opencontainers.image.licenses="MIT"
