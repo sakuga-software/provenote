@@ -12,7 +12,7 @@
     "build": "esbuild src/jsc.ts --bundle --format=iife --global-name=Provenote --target=es2020 --footer:js=\"globalThis.Provenote = Provenote;\" --outfile=dist/provenote-core.js"
   },
   "devDependencies": {
-    "esbuild": "^0.25.0",
+    "esbuild": "^0.28.2",
     "typescript": "^5.9.0",
     "vitest": "^3.2.0",
     "@types/node": "^24.0.0"
